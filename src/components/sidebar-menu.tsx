@@ -202,6 +202,16 @@ export function SidebarMenu() {
               <ul className="ml-4 mt-1 space-y-1">
                 <li>
                   <Link
+                    href={withSeason('/vysledky/nomination-leaderboard')}
+                    onClick={() => setIsOpen(false)}
+                    className="flex items-center gap-3 py-2 px-4 rounded-lg hover:bg-base-200 text-sm"
+                  >
+                    <span>🏆</span>
+                    Žebříček
+                  </Link>
+                </li>
+                <li>
+                  <Link
                     href={withSeason('/vysledky/nominations')}
                     onClick={() => setIsOpen(false)}
                     className="flex items-center gap-3 py-2 px-4 rounded-lg hover:bg-base-200 text-sm"

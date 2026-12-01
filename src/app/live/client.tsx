@@ -88,7 +88,13 @@ const getPositionIcon = (position: number) => {
   }
 };
 
-export function LiveResultsClient() {
+export function LiveResultsClient({
+  isArchive = false,
+  seasonYear,
+}: {
+  isArchive?: boolean;
+  seasonYear?: number;
+}) {
   const [data, setData] = useState<ResultsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [connected, setConnected] = useState(false);
@@ -117,6 +123,8 @@ export function LiveResultsClient() {
   useEffect(() => {
     fetchResults();
 
+    if (isArchive) return;
+
     const es = new EventSource('/api/oscar-results/stream');
     eventSourceRef.current = es;
 
@@ -138,7 +146,7 @@ export function LiveResultsClient() {
       es.close();
       eventSourceRef.current = null;
     };
-  }, [fetchResults]);
+  }, [fetchResults, isArchive]);
 
   const toggleCategory = (slug: string) => {
     setExpandedCategories((prev) => {
@@ -350,7 +358,11 @@ export function LiveResultsClient() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold mb-2">Oscarové výsledky LIVE</h1>
+          <h1 className="text-2xl font-bold mb-2">
+            {isArchive
+              ? `Oscarové výsledky ${seasonYear}`
+              : 'Oscarové výsledky LIVE'}
+          </h1>
           <p className="text-base-content/60">
             {announcedCategories.length} / {allCategories.length} kategorií
             vyhlášeno
@@ -368,16 +380,18 @@ export function LiveResultsClient() {
               />
             </label>
           )}
-          {connected ? (
-            <div className="badge badge-success gap-1">
-              <Wifi className="w-3 h-3" />
-              Připojeno
-            </div>
-          ) : (
-            <div className="badge badge-error gap-1">
-              <WifiOff className="w-3 h-3" />
-              Odpojeno
-            </div>
+          {!isArchive && (
+            connected ? (
+              <div className="badge badge-success gap-1">
+                <Wifi className="w-3 h-3" />
+                Připojeno
+              </div>
+            ) : (
+              <div className="badge badge-error gap-1">
+                <WifiOff className="w-3 h-3" />
+                Odpojeno
+              </div>
+            )
           )}
         </div>
       </div>

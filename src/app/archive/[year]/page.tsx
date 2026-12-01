@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import prisma from '@/lib/prisma';
 
 const archivePages = [
+  { label: 'Žebříček nominací', href: '/vysledky/nomination-leaderboard' },
   { label: 'Tipy účastníků na nominace', href: '/vysledky/nominations' },
   { label: 'Statistiky nominací', href: '/vysledky/nomination-stats' },
   { label: 'Žebříček prenominačního kola', href: '/vysledky/prenom1-leaderboard' },

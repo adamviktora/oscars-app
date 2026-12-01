@@ -7,6 +7,7 @@ const groups = [
   {
     label: 'Nominační:',
     links: [
+      ['Žebříček', '/vysledky/nomination-leaderboard'],
       ['Tipy účastníků', '/vysledky/nominations'],
       ['Statistiky', '/vysledky/nomination-stats'],
     ],
