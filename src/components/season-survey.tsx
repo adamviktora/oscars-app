@@ -175,7 +175,7 @@ export function SeasonSurvey({ seasonYear }: { seasonYear: number }) {
               </div>
             )}
 
-            <div className="text-center">
+            <div className="text-center mt-4">
               <button
                 type="submit"
                 className="btn btn-primary"
