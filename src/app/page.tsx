@@ -4,6 +4,9 @@ import Link from 'next/link';
 import { isAdmin, REGISTRATION_OPEN } from '@/lib/constants';
 import { getCurrentSeasonYear } from '@/lib/season-context';
 import { Archive } from 'lucide-react';
+import { Prisma } from '@prisma/client';
+import prisma from '@/lib/prisma';
+import { SeasonSurvey } from '@/components/season-survey';
 
 export default async function Home() {
   const seasonYear = await getCurrentSeasonYear();
@@ -42,11 +45,41 @@ export default async function Home() {
   }
 
   const userIsAdmin = isAdmin(session.user.email);
+  let seasonSurvey: { id: number } | null = null;
+  let seasonSurveyUnavailable = false;
+
+  try {
+    seasonSurvey = await prisma.seasonSurveySubmission.findUnique({
+      where: {
+        userId_seasonYear: { userId: session.user.id, seasonYear },
+      },
+      select: { id: true },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2021'
+    ) {
+      seasonSurveyUnavailable = true;
+    } else {
+      throw error;
+    }
+  }
 
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="text-center">
         <h2 className="text-2xl font-bold mb-4">Vítej, {session.user.name}!</h2>
+        {seasonSurveyUnavailable ? (
+          <div
+            className="alert alert-warning mx-auto mt-8 max-w-2xl"
+            role="status"
+          >
+            <span>Anketa bude dostupná po aplikování databázové migrace.</span>
+          </div>
+        ) : (
+          !seasonSurvey && <SeasonSurvey seasonYear={seasonYear} />
+        )}
 
         {/* Live Oscar results - main CTA */}
         {/* <div className="mb-8 p-6 bg-linear-to-r from-amber-500/20 to-yellow-500/20 rounded-xl border border-amber-500/30">
@@ -61,7 +94,7 @@ export default async function Home() {
           </Link>
         </div> */}
 
-        <div className="mt-4 mb-4">
+        <div className="my-6">
           <Link href="/archive" className="btn btn-outline gap-2">
             <Archive size={18} aria-hidden="true" />
             Archiv předchozích ročníků
@@ -92,7 +125,7 @@ export default async function Home() {
           </div>
         )}
 
-        <h3 className="text-lg font-bold mb-4 mt-6">Nominační kolo</h3>
+        {/* <h3 className="text-lg font-bold mb-4 mt-6">Nominační kolo</h3>
         <div className="flex flex-col gap-3 items-center">
           <Link
             href="/vysledky/nomination-stats"
@@ -106,9 +139,9 @@ export default async function Home() {
           >
             Tipy účastníků
           </Link>
-        </div>
+        </div> */}
 
-        <h3 className="text-lg font-bold mb-4 mt-6">Prenominační kolo</h3>
+        {/* <h3 className="text-lg font-bold mb-4 mt-6">Prenominační kolo</h3>
         <div className="flex flex-col gap-3 items-center">
           <Link
             href="/vysledky/prenom1-leaderboard"
@@ -128,9 +161,9 @@ export default async function Home() {
           >
             Celková preference filmů
           </Link>
-        </div>
+        </div> */}
 
-        <h3 className="text-lg font-bold mb-4 mt-6">Prenominační kolo 2.0</h3>
+        {/* <h3 className="text-lg font-bold mb-4 mt-6">Prenominační kolo 2.0</h3>
         <div className="flex flex-col gap-3 items-center">
           <Link
             href="/vysledky/prenom2-leaderboard"
@@ -153,7 +186,7 @@ export default async function Home() {
           >
             Statistiky kategorií
           </Link>
-        </div>
+        </div> */}
       </div>
     </div>
   );

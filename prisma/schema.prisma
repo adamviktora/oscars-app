@@ -25,6 +25,7 @@ model User {
   prenom2Selections           UserPrenom2Selection[]
   nominationRankings          UserNominationRanking[]
   seasonParticipations        UserSeasonParticipation[]
+  seasonSurveySubmissions     SeasonSurveySubmission[]
 
   @@map("user")
 }
@@ -39,6 +40,7 @@ model OscarSeason {
   nominations    Nomination[]
   oscarWinners   OscarWinner[]
   participations UserSeasonParticipation[]
+  surveySubmissions SeasonSurveySubmission[]
 
   @@index([isCurrent])
   @@map("oscar_season")
@@ -59,6 +61,28 @@ model UserSeasonParticipation {
   @@unique([userId, seasonYear])
   @@index([seasonYear])
   @@map("user_season_participation")
+}
+
+enum SeasonSurveyResponse {
+  YES
+  NO_STAY
+  NO_LEAVE
+}
+
+model SeasonSurveySubmission {
+  id         Int                  @id @default(autoincrement())
+  userId     String
+  seasonYear Int
+  response   SeasonSurveyResponse
+  note       String?              @db.VarChar(1000)
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  season     OscarSeason          @relation(fields: [seasonYear], references: [year], onDelete: Restrict)
+
+  @@unique([userId, seasonYear])
+  @@index([seasonYear])
+  @@map("season_survey_submission")
 }
 
 model Session {
