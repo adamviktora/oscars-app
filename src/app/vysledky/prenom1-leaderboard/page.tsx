@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { fetchPrenom1LeaderboardData, computePrenom1Scores } from '@/lib/prenom1';
 import { Prenom1LeaderboardClient } from './client';
+import { resolveSeasonYear } from '@/lib/season-context';
 
 interface UserScore {
   id: string;
@@ -13,9 +14,15 @@ interface UserScore {
   successfulMovies: { name: string; rank: number; points: number }[];
 }
 
-export default async function Prenom1LeaderboardPage() {
+export default async function Prenom1LeaderboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ seasonYear?: string }>;
+}) {
+  const { seasonYear: requestedYear } = await searchParams;
+  const seasonYear = await resolveSeasonYear(requestedYear);
   const { nominatedMovieIds, moviePreferencePoints, movieNames } =
-    await fetchPrenom1LeaderboardData();
+    await fetchPrenom1LeaderboardData(seasonYear);
 
   if (nominatedMovieIds.size === 0) {
     return (
@@ -30,7 +37,9 @@ export default async function Prenom1LeaderboardPage() {
 
   const users = await prisma.user.findMany({
     where: {
-      prenom1FinalSubmitted: true,
+      seasonParticipations: {
+        some: { seasonYear, prenom1FinalSubmitted: true },
+      },
       email: { not: 'robinzon@skaut.cz' },
     },
     select: {
@@ -38,7 +47,7 @@ export default async function Prenom1LeaderboardPage() {
       name: true,
       email: true,
       movieSelectionsPrenom: {
-        where: { ranking: { not: null, lte: 10 } },
+        where: { ranking: { not: null, lte: 10 }, movie: { seasonYear } },
         select: { movieId: true, ranking: true },
       },
     },

@@ -4,9 +4,16 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 async function main() {
+  const season = await prisma.oscarSeason.findFirst({
+    where: { isCurrent: true },
+    select: { year: true },
+  });
+  if (!season) throw new Error('No current Oscar season is configured');
+  const seasonYear = season.year;
+
   // 1. Find the "international" category
   const category = await prisma.category.findUnique({
-    where: { slug: 'international' },
+    where: { seasonYear_slug: { seasonYear, slug: 'international' } },
   });
 
   if (!category) {
@@ -18,7 +25,7 @@ async function main() {
 
   // 2. Find Nominations for this category (these have the "correct/new" movie IDs)
   const nominations = await prisma.nomination.findMany({
-    where: { categoryId: category.id },
+    where: { categoryId: category.id, seasonYear },
     include: { movie: true },
     orderBy: { defaultOrder: 'asc' },
   });
@@ -38,6 +45,7 @@ async function main() {
     const movies = await prisma.movie.findMany({
       where: {
         name: { equals: name, mode: 'insensitive' },
+        seasonYear,
       },
       orderBy: { id: 'asc' },
     });

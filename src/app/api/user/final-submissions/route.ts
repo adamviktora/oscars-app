@@ -1,9 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
+import { getSeasonYearFromRequest, seasonContextErrorResponse } from '@/lib/season-context';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const session = await auth.api.getSession({
       headers: await headers(),
@@ -16,8 +17,9 @@ export async function GET() {
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
+    const seasonYear = await getSeasonYearFromRequest(request);
+    const user = await prisma.userSeasonParticipation.findUnique({
+      where: { userId_seasonYear: { userId: session.user.id, seasonYear } },
       select: {
         prenom1FinalSubmitted: true,
         prenom2FinalSubmitted: true,
@@ -31,6 +33,8 @@ export async function GET() {
       nominationFinalSubmitted: user?.nominationFinalSubmitted ?? false,
     });
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error fetching final submission status:', error);
     return NextResponse.json(
       { error: 'Failed to fetch final submission status' },

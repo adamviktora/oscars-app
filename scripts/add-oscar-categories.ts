@@ -83,11 +83,18 @@ const newOscarCategories = [
 ];
 
 async function main() {
+  const season = await prisma.oscarSeason.findFirst({
+    where: { isCurrent: true },
+    select: { year: true },
+  });
+  if (!season) throw new Error('No current Oscar season is configured');
+  const seasonYear = season.year;
+
   console.log('Adding new Oscar categories...\n');
 
   for (const category of newOscarCategories) {
     const existing = await prisma.category.findUnique({
-      where: { slug: category.slug },
+      where: { seasonYear_slug: { seasonYear, slug: category.slug } },
     });
 
     if (existing) {
@@ -96,19 +103,19 @@ async function main() {
     }
 
     await prisma.category.create({
-      data: category,
+      data: { ...category, seasonYear },
     });
     console.log(`  ✅ Added "${category.name}"`);
   }
 
   // Also update the best-picture category to have isPrenom2 = false (if it exists)
   const bestPicture = await prisma.category.findUnique({
-    where: { slug: 'best-picture' },
+    where: { seasonYear_slug: { seasonYear, slug: 'best-picture' } },
   });
 
   if (bestPicture) {
     await prisma.category.update({
-      where: { slug: 'best-picture' },
+      where: { id: bestPicture.id },
       data: { isPrenom2: false },
     });
     console.log('\n  ✅ Updated "Nejlepší film" (best-picture) to isPrenom2 = false');
@@ -118,6 +125,7 @@ async function main() {
   console.log('\nSummary of all categories:');
   
   const allCategories = await prisma.category.findMany({
+    where: { seasonYear },
     orderBy: { order: 'asc' },
     select: {
       id: true,

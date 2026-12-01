@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
+import { ensureSeasonParticipation, getSeasonYearFromRequest, getWritableSeasonYear, seasonContextErrorResponse } from '@/lib/season-context';
 
 // GET user's selections for Prenom 2.0
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const session = await auth.api.getSession({
       headers: await headers(),
@@ -17,8 +18,12 @@ export async function GET() {
       );
     }
 
+    const seasonYear = await getSeasonYearFromRequest(request);
     const selections = await prisma.userPrenom2Selection.findMany({
-      where: { userId: session.user.id },
+      where: {
+        userId: session.user.id,
+        category: { seasonYear },
+      },
       select: {
         id: true,
         categoryId: true,
@@ -28,6 +33,8 @@ export async function GET() {
 
     return NextResponse.json(selections);
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error fetching prenom2 selections:', error);
     return NextResponse.json(
       { error: 'Failed to fetch selections' },
@@ -50,12 +57,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const seasonYear = await getWritableSeasonYear(request);
+    await ensureSeasonParticipation(session.user.id, seasonYear);
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { prenom2FinalSubmitted: true },
+      select: {
+        seasonParticipations: {
+          where: { seasonYear },
+          select: { prenom2FinalSubmitted: true },
+        },
+      },
     });
 
-    if (user?.prenom2FinalSubmitted) {
+    if (user?.seasonParticipations[0]?.prenom2FinalSubmitted) {
       return NextResponse.json(
         { error: 'Final submission already completed' },
         { status: 403 }
@@ -72,12 +86,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const categoryMovie = await prisma.shortlistNomination.findFirst({
+      where: {
+        categoryId,
+        movieId,
+        category: { seasonYear },
+        movie: { seasonYear },
+      },
+      select: { id: true },
+    });
+    if (!categoryMovie) {
+      return NextResponse.json({ error: 'Movie not found in this season category' }, { status: 404 });
+    }
+
     if (selected) {
       // Check if user already has 5 selections in this category
       const currentCount = await prisma.userPrenom2Selection.count({
         where: {
           userId: session.user.id,
           categoryId: categoryId,
+          category: { seasonYear },
         },
       });
 
@@ -113,12 +141,15 @@ export async function POST(request: NextRequest) {
           userId: session.user.id,
           categoryId: categoryId,
           movieId: movieId,
+          category: { seasonYear },
         },
       });
 
       return NextResponse.json({ success: true });
     }
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error saving prenom2 selection:', error);
     return NextResponse.json(
       { error: 'Failed to save selection' },
@@ -126,4 +157,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-

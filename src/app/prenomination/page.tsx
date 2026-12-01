@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ListOrdered, AlertTriangle, Send, Save, Loader2 } from 'lucide-react';
 import Movie, { MovieData, Rating } from '@/components/prenomination/movie';
 import { ORDERING_PAGE_LABEL } from '@/lib/constants';
+import { fetchForSeason } from '@/lib/season-fetch';
 
 interface MovieSelection {
   id: number;
@@ -76,14 +77,14 @@ export default function PrenominationPage() {
     const loadData = async () => {
       try {
         // Load movies
-        const moviesRes = await fetch('/api/movie-prenom');
+        const moviesRes = await fetchForSeason('/api/movie-prenom');
         if (!moviesRes.ok) throw new Error('Nepodařilo se načíst filmy');
         const moviesData = await moviesRes.json();
         setMovies(moviesData);
         
         // Try to load selections
         try {
-          const selectionsRes = await fetch('/api/movie-selection-prenom');
+          const selectionsRes = await fetchForSeason('/api/movie-selection-prenom');
           if (selectionsRes.ok) {
             const selectionsData: MovieSelection[] = await selectionsRes.json();
             
@@ -103,7 +104,7 @@ export default function PrenominationPage() {
 
         // Load final submission status
         try {
-          const statusRes = await fetch('/api/user/final-submissions');
+          const statusRes = await fetchForSeason('/api/user/final-submissions');
           if (statusRes.ok) {
             const statusData = await statusRes.json();
             setFinalSubmitted(Boolean(statusData.prenom1FinalSubmitted));
@@ -162,7 +163,7 @@ export default function PrenominationPage() {
       });
       
       // Batch save - send all at once
-      const response = await fetch('/api/movie-selection-prenom/batch', {
+      const response = await fetchForSeason('/api/movie-selection-prenom/batch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ toSave, toDelete }),
@@ -209,7 +210,7 @@ export default function PrenominationPage() {
     }
 
     try {
-      const response = await fetch('/api/prenom1/finalize', {
+      const response = await fetchForSeason('/api/prenom1/finalize', {
         method: 'POST',
       });
 

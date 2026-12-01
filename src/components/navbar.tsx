@@ -4,8 +4,11 @@ import Link from 'next/link';
 import { ProfileDropdown } from './profile-dropdown';
 import { SidebarMenu } from './sidebar-menu';
 import { REGISTRATION_OPEN } from '@/lib/constants';
+import { getCurrentSeasonYear } from '@/lib/season-context';
+import { SeasonBrand } from './season-brand';
 
 export async function Navbar() {
+  const seasonYear = await getCurrentSeasonYear();
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -17,12 +20,7 @@ export async function Navbar() {
           {/* Left side: Hamburger + Logo */}
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
             <SidebarMenu />
-            <Link href="/" className="min-w-0">
-              <h1 className="text-base sm:text-xl md:text-3xl font-bold text-gray-900 truncate">
-                <span className="hidden sm:inline">🏆 Oscars predictions 2026</span>
-                <span className="sm:hidden">🏆 Oscars 2026</span>
-              </h1>
-            </Link>
+            <SeasonBrand currentYear={seasonYear} />
           </div>
 
           {/* Right side: Auth */}
@@ -52,4 +50,3 @@ export async function Navbar() {
     </header>
   );
 }
-

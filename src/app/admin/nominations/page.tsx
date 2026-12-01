@@ -1,10 +1,13 @@
 import prisma from '@/lib/prisma';
 import { NominationsClient } from './client';
+import { getCurrentSeasonYear } from '@/lib/season-context';
 
 export default async function AdminNominationsPage() {
+  const seasonYear = await getCurrentSeasonYear();
   // Fetch all movies from prenomination round 1 (have prenom1Order)
   const movies = await prisma.movie.findMany({
     where: {
+      seasonYear,
       prenom1Order: { not: null },
     },
     select: {
@@ -18,8 +21,11 @@ export default async function AdminNominationsPage() {
   const selections = await prisma.userMovieSelectionPrenom.findMany({
     where: {
       ranking: { not: null, lte: 10 },
+      movie: { seasonYear },
       user: {
-        prenom1FinalSubmitted: true,
+        seasonParticipations: {
+          some: { seasonYear, prenom1FinalSubmitted: true },
+        },
         email: { not: 'robinzon@skaut.cz' },
       },
     },
@@ -78,7 +84,7 @@ export default async function AdminNominationsPage() {
 
   // Get or create the "Nejlepší film" category for nominations
   let bestPictureCategory = await prisma.category.findUnique({
-    where: { slug: 'best-picture' },
+    where: { seasonYear_slug: { seasonYear, slug: 'best-picture' } },
   });
 
   if (!bestPictureCategory) {
@@ -88,6 +94,7 @@ export default async function AdminNominationsPage() {
         slug: 'best-picture',
         order: 0,
         isPrenom2: false,
+        seasonYear,
       },
     });
   }
@@ -96,6 +103,7 @@ export default async function AdminNominationsPage() {
   const existingNominations = await prisma.nomination.findMany({
     where: {
       categoryId: bestPictureCategory.id,
+      seasonYear,
     },
     select: {
       movieId: true,

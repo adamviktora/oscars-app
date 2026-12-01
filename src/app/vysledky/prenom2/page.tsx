@@ -2,8 +2,15 @@ import { headers } from 'next/headers';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { Prenom2GuessesClient } from './client';
+import { resolveSeasonYear } from '@/lib/season-context';
 
-export default async function Prenom2ResultsPage() {
+export default async function Prenom2ResultsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ seasonYear?: string }>;
+}) {
+  const { seasonYear: requestedYear } = await searchParams;
+  const seasonYear = await resolveSeasonYear(requestedYear);
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -11,12 +18,18 @@ export default async function Prenom2ResultsPage() {
   // Get current user's final submission status
   const currentUser = session ? await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { prenom2FinalSubmitted: true },
+    select: {
+      seasonParticipations: {
+        where: { seasonYear },
+        select: { prenom2FinalSubmitted: true },
+      },
+    },
   }) : null;
 
   // Fetch all categories (only prenom2 categories)
   const categories = await prisma.category.findMany({
     where: {
+      seasonYear,
       isPrenom2: true,
     },
     orderBy: { order: 'asc' },
@@ -30,14 +43,19 @@ export default async function Prenom2ResultsPage() {
   const users = await prisma.user.findMany({
     where: {
       email: { not: 'robinzon@skaut.cz' },
+      seasonParticipations: { some: { seasonYear } },
     },
     orderBy: { name: 'asc' },
     select: {
       id: true,
       name: true,
       email: true,
-      prenom2FinalSubmitted: true,
+      seasonParticipations: {
+        where: { seasonYear },
+        select: { prenom2FinalSubmitted: true },
+      },
       prenom2Selections: {
+        where: { category: { seasonYear } },
         select: {
           categoryId: true,
           movie: {
@@ -72,7 +90,7 @@ export default async function Prenom2ResultsPage() {
       id: user.id,
       name: user.name,
       email: user.email,
-      finalSubmitted: user.prenom2FinalSubmitted,
+      finalSubmitted: user.seasonParticipations[0]?.prenom2FinalSubmitted ?? false,
       completeCategories,
       totalCategories: categories.length,
       categorySelections: categories.map((cat) => ({
@@ -88,7 +106,7 @@ export default async function Prenom2ResultsPage() {
   return (
     <Prenom2GuessesClient
       users={usersData}
-      viewerFinalized={currentUser?.prenom2FinalSubmitted ?? false}
+      viewerFinalized={currentUser?.seasonParticipations[0]?.prenom2FinalSubmitted ?? false}
     />
   );
 }

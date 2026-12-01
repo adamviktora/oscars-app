@@ -24,8 +24,41 @@ model User {
   movieSelectionsPrenom       UserMovieSelectionPrenom[]
   prenom2Selections           UserPrenom2Selection[]
   nominationRankings          UserNominationRanking[]
+  seasonParticipations        UserSeasonParticipation[]
 
   @@map("user")
+}
+
+model OscarSeason {
+  year           Int                       @id
+  isCurrent      Boolean                   @default(false)
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+  movies         Movie[]
+  categories     Category[]
+  nominations    Nomination[]
+  oscarWinners   OscarWinner[]
+  participations UserSeasonParticipation[]
+
+  @@index([isCurrent])
+  @@map("oscar_season")
+}
+
+model UserSeasonParticipation {
+  id                       Int        @id @default(autoincrement())
+  userId                   String
+  seasonYear               Int
+  prenom1FinalSubmitted    Boolean    @default(false)
+  prenom2FinalSubmitted    Boolean    @default(false)
+  nominationFinalSubmitted Boolean    @default(false)
+  createdAt                DateTime   @default(now())
+  updatedAt                DateTime   @updatedAt
+  user                     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  season                   OscarSeason @relation(fields: [seasonYear], references: [year], onDelete: Restrict)
+
+  @@unique([userId, seasonYear])
+  @@index([seasonYear])
+  @@map("user_season_participation")
 }
 
 model Session {
@@ -74,6 +107,7 @@ model Verification {
 
 model Movie {
   id                   Int                        @id @default(autoincrement())
+  seasonYear           Int?
   name                 String
   createdAt            DateTime                   @default(now())
   updatedAt            DateTime                   @updatedAt
@@ -82,7 +116,9 @@ model Movie {
   shortlistNominations ShortlistNomination[]
   userSelectionsPrenom UserMovieSelectionPrenom[]
   prenom2Selections    UserPrenom2Selection[]
+  season               OscarSeason?               @relation(fields: [seasonYear], references: [year], onDelete: Restrict)
 
+  @@index([seasonYear])
   @@map("movie")
 }
 
@@ -103,8 +139,9 @@ model UserMovieSelectionPrenom {
 
 model Category {
   id                   Int                    @id(map: "prenom2_category_pkey") @default(autoincrement())
-  name                 String                 @unique(map: "prenom2_category_name_key")
-  slug                 String                 @unique(map: "prenom2_category_slug_key")
+  seasonYear           Int?
+  name                 String
+  slug                 String
   order                Int                    @default(0)
   createdAt            DateTime               @default(now())
   updatedAt            DateTime               @updatedAt
@@ -113,7 +150,11 @@ model Category {
   shortlistNominations ShortlistNomination[]
   selections           UserPrenom2Selection[]
   oscarWinners         OscarWinner[]
+  season               OscarSeason?           @relation(fields: [seasonYear], references: [year], onDelete: Restrict)
 
+  @@unique([seasonYear, name], map: "category_seasonYear_name_key")
+  @@unique([seasonYear, slug], map: "category_seasonYear_slug_key")
+  @@index([seasonYear])
   @@map("category")
 }
 
@@ -146,6 +187,7 @@ model UserPrenom2Selection {
 
 model Nomination {
   id           Int                     @id @default(autoincrement())
+  seasonYear   Int?
   categoryId   Int
   movieId      Int
   actorId      Int?
@@ -156,8 +198,10 @@ model Nomination {
   actor        Actor?                  @relation(fields: [actorId], references: [id], onDelete: SetNull)
   userRankings UserNominationRanking[]
   oscarWinner  OscarWinner?
+  season       OscarSeason?            @relation(fields: [seasonYear], references: [year], onDelete: Restrict)
 
   @@unique([categoryId, movieId, actorId])
+  @@index([seasonYear])
   @@map("nomination")
 }
 
@@ -186,14 +230,17 @@ model UserNominationRanking {
 
 model OscarWinner {
   id           Int        @id @default(autoincrement())
+  seasonYear   Int?
   categoryId   Int
   nominationId Int        @unique
   createdAt    DateTime   @default(now())
 
   category     Category   @relation(fields: [categoryId], references: [id])
   nomination   Nomination @relation(fields: [nominationId], references: [id])
+  season       OscarSeason? @relation(fields: [seasonYear], references: [year], onDelete: Restrict)
 
   @@unique([categoryId, nominationId])
+  @@index([seasonYear])
   @@map("oscar_winner")
 }
 

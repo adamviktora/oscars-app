@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
+import { ensureSeasonParticipation, getWritableSeasonYear, seasonContextErrorResponse } from '@/lib/season-context';
 
 interface SaveItem {
   movieId: number;
@@ -27,12 +28,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const seasonYear = await getWritableSeasonYear(request);
+    await ensureSeasonParticipation(session.user.id, seasonYear);
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { prenom1FinalSubmitted: true },
+      select: {
+        seasonParticipations: {
+          where: { seasonYear },
+          select: { prenom1FinalSubmitted: true },
+        },
+      },
     });
 
-    if (user?.prenom1FinalSubmitted) {
+    if (user?.seasonParticipations[0]?.prenom1FinalSubmitted) {
       return NextResponse.json(
         { error: 'Final submission already completed' },
         { status: 403 }
@@ -42,6 +50,15 @@ export async function POST(request: NextRequest) {
     const body: BatchRequest = await request.json();
     const { toSave, toDelete } = body;
     const userId = session.user.id;
+    const validMovieCount = await prisma.movie.count({
+      where: {
+        seasonYear,
+        id: { in: [...toDelete, ...toSave.map((item) => item.movieId)] },
+      },
+    });
+    if (validMovieCount !== new Set([...toDelete, ...toSave.map((item) => item.movieId)]).size) {
+      return NextResponse.json({ error: 'Movie not found in this season' }, { status: 404 });
+    }
 
     // Use a transaction to ensure atomicity
     await prisma.$transaction(async (tx) => {
@@ -51,6 +68,7 @@ export async function POST(request: NextRequest) {
           where: {
             userId,
             movieId: { in: toDelete },
+            movie: { seasonYear },
           },
         });
       }
@@ -85,6 +103,8 @@ export async function POST(request: NextRequest) {
       deleted: toDelete.length,
     });
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error batch saving movie selections:', error);
     return NextResponse.json(
       { error: 'Failed to save selections' },
@@ -92,4 +112,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-

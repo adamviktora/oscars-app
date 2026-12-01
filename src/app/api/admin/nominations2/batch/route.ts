@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
 import { isAdmin } from '@/lib/constants';
 import prisma from '@/lib/prisma';
+import { getWritableSeasonYear, seasonContextErrorResponse } from '@/lib/season-context';
 
 interface NominationData {
   categoryId: number;
@@ -21,6 +22,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const seasonYear = await getWritableSeasonYear(request);
     const { nominations } = await request.json();
 
     if (!Array.isArray(nominations)) {
@@ -49,9 +51,24 @@ export async function POST(request: NextRequest) {
     // Use transaction to update all categories
     await prisma.$transaction(async (tx) => {
       for (const nom of nominations as NominationData[]) {
+        const category = await tx.category.findFirst({
+          where: { id: nom.categoryId, seasonYear, isPrenom2: true },
+          select: { id: true },
+        });
+        const movieCount = await tx.shortlistNomination.count({
+          where: {
+            categoryId: nom.categoryId,
+            movieId: { in: nom.movieIds },
+            category: { seasonYear },
+            movie: { seasonYear },
+          },
+        });
+        if (!category || movieCount !== new Set(nom.movieIds).size) {
+          throw new Error(`Invalid season shortlist for category ${nom.categoryId}`);
+        }
         // Delete existing nominations for this category
         await tx.nomination.deleteMany({
-          where: { categoryId: nom.categoryId },
+          where: { categoryId: nom.categoryId, seasonYear },
         });
 
         // Create new nominations
@@ -60,6 +77,7 @@ export async function POST(request: NextRequest) {
             data: nom.movieIds.map((movieId) => ({
               categoryId: nom.categoryId,
               movieId,
+              seasonYear,
             })),
           });
         }
@@ -68,6 +86,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error saving nominations:', error);
     return NextResponse.json(
       { error: 'Failed to save nominations' },

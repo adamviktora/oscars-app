@@ -2,8 +2,11 @@ import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
 import Link from 'next/link';
 import { isAdmin, REGISTRATION_OPEN } from '@/lib/constants';
+import { getCurrentSeasonYear } from '@/lib/season-context';
+import { Archive } from 'lucide-react';
 
 export default async function Home() {
+  const seasonYear = await getCurrentSeasonYear();
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -16,7 +19,7 @@ export default async function Home() {
             Vítejte v Oscars Predictions
           </h2>
           <p className="text-base-content/70 mb-6">
-            Přihlaste se a začněte tipovat Oscary 2026!
+            Přihlaste se a začněte tipovat Oscary {seasonYear}!
           </p>
           <div className="mb-6">
             <Link href="/live" className="btn btn-warning btn-lg">
@@ -46,9 +49,9 @@ export default async function Home() {
         <h2 className="text-2xl font-bold mb-4">Vítej, {session.user.name}!</h2>
 
         {/* Live Oscar results - main CTA */}
-        <div className="mb-8 p-6 bg-linear-to-r from-amber-500/20 to-yellow-500/20 rounded-xl border border-amber-500/30">
+        {/* <div className="mb-8 p-6 bg-linear-to-r from-amber-500/20 to-yellow-500/20 rounded-xl border border-amber-500/30">
           <h3 className="text-xl font-bold mb-3 flex items-center justify-center gap-2">
-            🏆 Oscary 2026
+            🏆 Oscary {seasonYear}
           </h3>
           <p className="text-base-content/70 mb-4">
             Vyhlášení Oscarů je tu! Sledujte výsledky v reálném čase!
@@ -56,22 +59,33 @@ export default async function Home() {
           <Link href="/live" className="btn btn-warning btn-lg">
             LIVE výsledky
           </Link>
+        </div> */}
+
+        <div className="mt-4 mb-4">
+          <Link href="/archive" className="btn btn-outline gap-2">
+            <Archive size={18} aria-hidden="true" />
+            Archiv předchozích ročníků
+          </Link>
         </div>
 
         {/* Admin section */}
         {userIsAdmin && (
           <div className="mb-8">
-            <h3 className="text-lg font-bold mb-4 text-warning">
-              🔧 Admin
-            </h3>
+            <h3 className="text-lg font-bold mb-4 text-warning">🔧 Admin</h3>
             <div className="flex flex-row gap-3 justify-center flex-wrap">
               <Link href="/admin/oscar-winners" className="btn btn-warning">
                 🏆 Vyhlášení výsledků
               </Link>
-              <Link href="/admin/nominations" className="btn btn-warning btn-outline">
+              <Link
+                href="/admin/nominations"
+                className="btn btn-warning btn-outline"
+              >
                 🎬 Nejlepší film
               </Link>
-              <Link href="/admin/nominations2" className="btn btn-warning btn-outline">
+              <Link
+                href="/admin/nominations2"
+                className="btn btn-warning btn-outline"
+              >
                 📋 Prenominační 2.0
               </Link>
             </div>
@@ -80,10 +94,16 @@ export default async function Home() {
 
         <h3 className="text-lg font-bold mb-4 mt-6">Nominační kolo</h3>
         <div className="flex flex-col gap-3 items-center">
-          <Link href="/vysledky/nomination-stats" className="btn btn-warning btn-outline">
+          <Link
+            href="/vysledky/nomination-stats"
+            className="btn btn-warning btn-outline"
+          >
             Statistiky
           </Link>
-          <Link href="/vysledky/nominations" className="btn btn-warning btn-outline">
+          <Link
+            href="/vysledky/nominations"
+            className="btn btn-warning btn-outline"
+          >
             Tipy účastníků
           </Link>
         </div>
@@ -96,7 +116,10 @@ export default async function Home() {
           >
             🏆 Žebříček
           </Link>
-          <Link href="/vysledky/prenom1" className="btn btn-primary btn-outline">
+          <Link
+            href="/vysledky/prenom1"
+            className="btn btn-primary btn-outline"
+          >
             Tipy účastníků
           </Link>
           <Link
@@ -115,16 +138,19 @@ export default async function Home() {
           >
             🏆 Žebříček
           </Link>
-          <Link
-            href="/vysledky/prenom2-earnings"
-            className="btn btn-secondary"
-          >
+          <Link href="/vysledky/prenom2-earnings" className="btn btn-secondary">
             💰 Výsledné zisky
           </Link>
-          <Link href="/vysledky/prenom2" className="btn btn-secondary btn-outline">
+          <Link
+            href="/vysledky/prenom2"
+            className="btn btn-secondary btn-outline"
+          >
             Tipy účastníků
           </Link>
-          <Link href="/vysledky/prenom2-stats" className="btn btn-secondary btn-outline">
+          <Link
+            href="/vysledky/prenom2-stats"
+            className="btn btn-secondary btn-outline"
+          >
             Statistiky kategorií
           </Link>
         </div>

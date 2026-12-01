@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { calculatePrize } from '@/lib/prenom2';
 import { Prenom2StatsClient } from './client';
+import { resolveSeasonYear } from '@/lib/season-context';
 
 // Max prize possible for a category
 function getMaxPrize(shortlistSize: number): number {
@@ -52,10 +53,17 @@ interface CategoryAccuracyRow {
   minSuccessIndex: number; // minimum correct guesses needed for 1 Kč (2 for 20 films, 3 otherwise)
 }
 
-export default async function Prenom2StatsPage() {
+export default async function Prenom2StatsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ seasonYear?: string }>;
+}) {
+  const { seasonYear: requestedYear } = await searchParams;
+  const seasonYear = await resolveSeasonYear(requestedYear);
   // Fetch all categories with shortlist size and nominations (only prenom2)
   const categories = await prisma.category.findMany({
     where: {
+      seasonYear,
       isPrenom2: true,
     },
     orderBy: { order: 'asc' },
@@ -63,9 +71,11 @@ export default async function Prenom2StatsPage() {
       id: true,
       name: true,
       shortlistNominations: {
+        where: { movie: { seasonYear } },
         select: { movieId: true },
       },
       nominations: {
+        where: { seasonYear },
         select: { movieId: true },
       },
     },
@@ -77,13 +87,16 @@ export default async function Prenom2StatsPage() {
   // Fetch all users who finalized prenom2
   const users = await prisma.user.findMany({
     where: {
-      prenom2FinalSubmitted: true,
+      seasonParticipations: {
+        some: { seasonYear, prenom2FinalSubmitted: true },
+      },
       email: { not: 'robinzon@skaut.cz' },
     },
     select: {
       id: true,
       name: true,
       prenom2Selections: {
+        where: { category: { seasonYear } },
         select: {
           categoryId: true,
           movie: {

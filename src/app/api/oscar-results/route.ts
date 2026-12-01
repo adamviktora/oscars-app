@@ -1,21 +1,24 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { getNominationCashReward } from '@/lib/nomination-cash';
 import { getPrenom2TotalsByUser } from '@/lib/prenom2';
 import { isAdmin } from '@/lib/constants';
+import { getSeasonYearFromRequest, seasonContextErrorResponse } from '@/lib/season-context';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const seasonYear = await getSeasonYearFromRequest(request);
     const session = await auth.api.getSession({
       headers: await headers(),
     });
 
     const [winners, users, allCategories, prenom2Totals] = await Promise.all([
       prisma.oscarWinner.findMany({
+        where: { seasonYear },
         include: {
           category: { select: { id: true, name: true, slug: true, order: true } },
           nomination: {
@@ -32,18 +35,21 @@ export async function GET() {
       prisma.user.findMany({
         where: {
           email: { not: 'robinzon@skaut.cz' },
-          nominationFinalSubmitted: true,
+          seasonParticipations: {
+            some: { seasonYear, nominationFinalSubmitted: true },
+          },
         },
         select: { id: true, name: true },
       }),
       prisma.category.findMany({
         where: {
-          nominations: { some: {} },
+          seasonYear,
+          nominations: { some: { seasonYear } },
         },
         select: { id: true, name: true, slug: true, order: true },
         orderBy: { order: 'asc' },
       }),
-      getPrenom2TotalsByUser(),
+      getPrenom2TotalsByUser(seasonYear),
     ]);
 
     const leaderboard: Record<
@@ -157,6 +163,8 @@ export async function GET() {
       isAdmin: isAdmin(session?.user.email),
     });
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error fetching oscar results:', error);
     return NextResponse.json(
       { error: 'Failed to fetch oscar results' },

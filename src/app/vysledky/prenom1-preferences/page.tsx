@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { Prenom1PreferencesClient } from './client';
+import { resolveSeasonYear } from '@/lib/season-context';
 
 interface MovieStats {
   id: number;
@@ -10,10 +11,17 @@ interface MovieStats {
   position: number; // Display position (can be same for ties)
 }
 
-export default async function Prenom1PreferencesPage() {
+export default async function Prenom1PreferencesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ seasonYear?: string }>;
+}) {
+  const { seasonYear: requestedYear } = await searchParams;
+  const seasonYear = await resolveSeasonYear(requestedYear);
   // Get all movies that are in prenom1 (have prenom1Order)
   const movies = await prisma.movie.findMany({
     where: {
+      seasonYear,
       prenom1Order: { not: null },
     },
     select: {
@@ -26,8 +34,11 @@ export default async function Prenom1PreferencesPage() {
   const selections = await prisma.userMovieSelectionPrenom.findMany({
     where: {
       ranking: { not: null, lte: 10 },
+      movie: { seasonYear },
       user: {
-        prenom1FinalSubmitted: true,
+        seasonParticipations: {
+          some: { seasonYear, prenom1FinalSubmitted: true },
+        },
         email: { not: 'robinzon@skaut.cz' },
       },
     },
@@ -40,7 +51,9 @@ export default async function Prenom1PreferencesPage() {
   // Count users who finalized prenom1
   const finalizedUsersCount = await prisma.user.count({
     where: {
-      prenom1FinalSubmitted: true,
+      seasonParticipations: {
+        some: { seasonYear, prenom1FinalSubmitted: true },
+      },
       email: { not: 'robinzon@skaut.cz' },
     },
   });

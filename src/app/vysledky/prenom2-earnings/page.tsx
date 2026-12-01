@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { calculatePrize } from '@/lib/prenom2';
 import { Prenom2EarningsClient } from './client';
+import { resolveSeasonYear } from '@/lib/season-context';
 
 export interface MovieSelection {
   movieId: number;
@@ -28,10 +29,17 @@ export interface UserEarnings {
   totalCategories: number;
 }
 
-export default async function Prenom2EarningsPage() {
+export default async function Prenom2EarningsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ seasonYear?: string }>;
+}) {
+  const { seasonYear: requestedYear } = await searchParams;
+  const seasonYear = await resolveSeasonYear(requestedYear);
   // Get all categories with their shortlist size and nominations (only prenom2)
   const categories = await prisma.category.findMany({
     where: {
+      seasonYear,
       isPrenom2: true,
     },
     orderBy: { order: 'asc' },
@@ -39,9 +47,11 @@ export default async function Prenom2EarningsPage() {
       id: true,
       name: true,
       shortlistNominations: {
+        where: { movie: { seasonYear } },
         select: { movieId: true },
       },
       nominations: {
+        where: { seasonYear },
         select: { movieId: true },
       },
     },
@@ -78,14 +88,19 @@ export default async function Prenom2EarningsPage() {
   const users = await prisma.user.findMany({
     where: {
       email: { not: 'robinzon@skaut.cz' },
+      seasonParticipations: { some: { seasonYear } },
     },
     orderBy: { name: 'asc' },
     select: {
       id: true,
       name: true,
       email: true,
-      prenom2FinalSubmitted: true,
+      seasonParticipations: {
+        where: { seasonYear },
+        select: { prenom2FinalSubmitted: true },
+      },
       prenom2Selections: {
+        where: { category: { seasonYear } },
         select: {
           categoryId: true,
           movieId: true,
@@ -155,7 +170,7 @@ export default async function Prenom2EarningsPage() {
       id: user.id,
       name: user.name,
       email: user.email,
-      finalSubmitted: user.prenom2FinalSubmitted,
+      finalSubmitted: user.seasonParticipations[0]?.prenom2FinalSubmitted ?? false,
       totalPrize,
       categories: categoryEarnings,
       completedCategories,

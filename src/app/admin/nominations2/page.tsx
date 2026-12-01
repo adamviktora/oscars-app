@@ -1,20 +1,25 @@
 import prisma from '@/lib/prisma';
 import { Nominations2Client } from './client';
+import { getCurrentSeasonYear } from '@/lib/season-context';
 
 export default async function AdminNominations2Page() {
+  const seasonYear = await getCurrentSeasonYear();
   // Fetch all categories with their movies (only prenom2 categories)
   const categories = await prisma.category.findMany({
     where: {
+      seasonYear,
       isPrenom2: true,
     },
     orderBy: { order: 'asc' },
     include: {
       shortlistNominations: {
+        where: { movie: { seasonYear } },
         include: {
           movie: true,
         },
       },
       nominations: {
+        where: { seasonYear },
         select: {
           movieId: true,
         },

@@ -2,8 +2,15 @@ import { headers } from 'next/headers';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { Prenom1GuessesClient } from './client';
+import { resolveSeasonYear } from '@/lib/season-context';
 
-export default async function Prenom1ResultsPage() {
+export default async function Prenom1ResultsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ seasonYear?: string }>;
+}) {
+  const { seasonYear: requestedYear } = await searchParams;
+  const seasonYear = await resolveSeasonYear(requestedYear);
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -11,24 +18,31 @@ export default async function Prenom1ResultsPage() {
   // Get current user's final submission status
   const currentUser = session ? await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { prenom1FinalSubmitted: true },
+    select: {
+      seasonParticipations: {
+        where: { seasonYear },
+        select: { prenom1FinalSubmitted: true },
+      },
+    },
   }) : null;
 
   // Fetch all users with their ranked selections (ranking 1-10)
   const users = await prisma.user.findMany({
     where: {
       email: { not: 'robinzon@skaut.cz' },
+      seasonParticipations: { some: { seasonYear } },
     },
     orderBy: { name: 'asc' },
     select: {
       id: true,
       name: true,
       email: true,
-      prenom1FinalSubmitted: true,
+      seasonParticipations: {
+        where: { seasonYear },
+        select: { prenom1FinalSubmitted: true },
+      },
       movieSelectionsPrenom: {
-        where: {
-          ranking: { not: null, lte: 10 },
-        },
+        where: { ranking: { not: null, lte: 10 }, movie: { seasonYear } },
         orderBy: { ranking: 'asc' },
         select: {
           ranking: true,
@@ -48,7 +62,7 @@ export default async function Prenom1ResultsPage() {
     id: user.id,
     name: user.name,
     email: user.email,
-    finalSubmitted: user.prenom1FinalSubmitted,
+    finalSubmitted: user.seasonParticipations[0]?.prenom1FinalSubmitted ?? false,
     rankings: user.movieSelectionsPrenom.map((sel) => ({
       ranking: sel.ranking!,
       movieName: sel.movie.name,
@@ -58,7 +72,7 @@ export default async function Prenom1ResultsPage() {
   return (
     <Prenom1GuessesClient
       users={usersData}
-      viewerFinalized={currentUser?.prenom1FinalSubmitted ?? false}
+      viewerFinalized={currentUser?.seasonParticipations[0]?.prenom1FinalSubmitted ?? false}
     />
   );
 }

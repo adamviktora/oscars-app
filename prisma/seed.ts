@@ -12,6 +12,13 @@ interface CategoryData {
 }
 
 async function main() {
+  const season = await prisma.oscarSeason.findFirst({
+    where: { isCurrent: true },
+    select: { year: true },
+  });
+  if (!season) throw new Error('No current Oscar season is configured');
+  const seasonYear = season.year;
+
   // Reset the movie ID sequence to the max existing ID
   // This fixes issues where the sequence gets out of sync
   await prisma.$executeRaw`SELECT setval(pg_get_serial_sequence('movie', 'id'), COALESCE((SELECT MAX(id) FROM movie), 0) + 1, false)`;
@@ -51,17 +58,19 @@ async function main() {
   for (const categoryData of categoriesData) {
     // Create or update the category (mark as prenom2 category)
     const category = await prisma.category.upsert({
-      where: { slug: categoryData.slug },
+      where: { seasonYear_slug: { seasonYear, slug: categoryData.slug } },
       update: {
         name: categoryData.name,
         order: categoryData.order,
         isPrenom2: true,
+        seasonYear,
       },
       create: {
         name: categoryData.name,
         slug: categoryData.slug,
         order: categoryData.order,
         isPrenom2: true,
+        seasonYear,
       },
     });
     console.log(`\nCategory: ${category.name}`);
@@ -70,12 +79,12 @@ async function main() {
     for (const movieName of categoryData.movies) {
       // First, find or create the movie
       let movie = await prisma.movie.findFirst({
-        where: { name: movieName },
+        where: { name: movieName, seasonYear },
       });
 
       if (!movie) {
         movie = await prisma.movie.create({
-          data: { name: movieName },
+          data: { name: movieName, seasonYear },
         });
         console.log(`  Created movie: ${movieName}`);
       }
@@ -109,4 +118,3 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
-

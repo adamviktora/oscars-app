@@ -1,10 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
+import { getWritableSeasonYear, seasonContextErrorResponse } from '@/lib/season-context';
 
 // POST - Finalize nomination rankings submission
-export async function POST() {
+export async function POST(request: NextRequest) {
   try {
     const session = await auth.api.getSession({
       headers: await headers(),
@@ -17,12 +18,18 @@ export async function POST() {
       );
     }
 
+    const seasonYear = await getWritableSeasonYear(request);
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { nominationFinalSubmitted: true },
+      select: {
+        seasonParticipations: {
+          where: { seasonYear },
+          select: { nominationFinalSubmitted: true },
+        },
+      },
     });
 
-    if (user?.nominationFinalSubmitted) {
+    if (user?.seasonParticipations[0]?.nominationFinalSubmitted) {
       return NextResponse.json(
         { error: 'Already finalized' },
         { status: 400 }
@@ -30,13 +37,20 @@ export async function POST() {
     }
 
     // Update user's final submission status
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data: { nominationFinalSubmitted: true },
+    await prisma.userSeasonParticipation.upsert({
+      where: { userId_seasonYear: { userId: session.user.id, seasonYear } },
+      update: { nominationFinalSubmitted: true },
+      create: {
+        userId: session.user.id,
+        seasonYear,
+        nominationFinalSubmitted: true,
+      },
     });
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error finalizing nomination rankings:', error);
     return NextResponse.json(
       { error: 'Failed to finalize' },

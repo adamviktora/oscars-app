@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { SortableNominationCard } from '@/components/nominations/sortable-nomination-card';
 import { CATEGORY_ORDER } from '@/lib/category-order';
+import { fetchForSeason } from '@/lib/season-fetch';
 
 // Actor/actress categories (show actor name prominently)
 const ACTOR_CATEGORIES = ['actor', 'actress', 'supporting-actor', 'supporting-actress'];
@@ -111,7 +112,7 @@ export default function NominationsPage() {
     const loadData = async () => {
       try {
         // Load categories with nominations
-        const categoriesRes = await fetch('/api/nominations/categories');
+        const categoriesRes = await fetchForSeason('/api/nominations/categories');
         if (!categoriesRes.ok)
           throw new Error('Nepodařilo se načíst kategorie');
         const categoriesData: Category[] = await categoriesRes.json();
@@ -131,7 +132,7 @@ export default function NominationsPage() {
         // Load user's saved rankings
         const rankingsMap = new Map<number, number>();
         try {
-          const rankingsRes = await fetch('/api/nominations/rankings');
+          const rankingsRes = await fetchForSeason('/api/nominations/rankings');
           if (rankingsRes.ok) {
             const rankingsData: SavedRanking[] = await rankingsRes.json();
             rankingsData.forEach((r) => {
@@ -162,7 +163,7 @@ export default function NominationsPage() {
 
         // Load final submission status
         try {
-          const statusRes = await fetch('/api/user/final-submissions');
+          const statusRes = await fetchForSeason('/api/user/final-submissions');
           if (statusRes.ok) {
             const statusData = await statusRes.json();
             setFinalSubmitted(Boolean(statusData.nominationFinalSubmitted));
@@ -173,7 +174,7 @@ export default function NominationsPage() {
 
         // Load user settings
         try {
-          const settingsRes = await fetch('/api/user/settings');
+          const settingsRes = await fetchForSeason('/api/user/settings');
           if (settingsRes.ok) {
             const settingsData = await settingsRes.json();
             setKeepDefaultOrder(Boolean(settingsData.keepNominationDefaultOrder));
@@ -201,7 +202,7 @@ export default function NominationsPage() {
     
     // Save to server
     try {
-      await fetch('/api/user/settings', {
+      await fetchForSeason('/api/user/settings', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ keepNominationDefaultOrder: newValue }),
@@ -448,7 +449,7 @@ export default function NominationsPage() {
         })
       );
 
-      const response = await fetch('/api/nominations/rankings/batch', {
+      const response = await fetchForSeason('/api/nominations/rankings/batch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ rankings }),
@@ -486,7 +487,7 @@ export default function NominationsPage() {
     }
 
     try {
-      const response = await fetch('/api/nominations/finalize', {
+      const response = await fetchForSeason('/api/nominations/finalize', {
         method: 'POST',
       });
 

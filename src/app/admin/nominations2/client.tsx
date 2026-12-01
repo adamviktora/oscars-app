@@ -9,6 +9,7 @@ import {
   Loader2,
   AlertTriangle,
 } from 'lucide-react';
+import { fetchForSeason } from '@/lib/season-fetch';
 
 interface Movie {
   id: number;
@@ -144,7 +145,7 @@ export function Nominations2Client({ categories }: Props) {
     setSuccessMessage(null);
 
     try {
-      const response = await fetch('/api/admin/nominations2', {
+      const response = await fetchForSeason('/api/admin/nominations2', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ categoryId, movieIds }),
@@ -190,7 +191,7 @@ export function Nominations2Client({ categories }: Props) {
         throw new Error('Žádná kategorie není kompletní (5 filmů)');
       }
 
-      const response = await fetch('/api/admin/nominations2/batch', {
+      const response = await fetchForSeason('/api/admin/nominations2/batch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nominations: completeNominations }),

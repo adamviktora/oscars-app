@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
+import { ensureSeasonParticipation, getWritableSeasonYear, seasonContextErrorResponse } from '@/lib/season-context';
 
 interface RankingUpdate {
   nominationId: number;
@@ -26,12 +27,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const seasonYear = await getWritableSeasonYear(request);
+    await ensureSeasonParticipation(session.user.id, seasonYear);
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { nominationFinalSubmitted: true },
+      select: {
+        seasonParticipations: {
+          where: { seasonYear },
+          select: { nominationFinalSubmitted: true },
+        },
+      },
     });
 
-    if (user?.nominationFinalSubmitted) {
+    if (user?.seasonParticipations[0]?.nominationFinalSubmitted) {
       return NextResponse.json(
         { error: 'Final submission already completed' },
         { status: 403 }
@@ -50,6 +58,12 @@ export async function POST(request: NextRequest) {
     }
 
     const submittedNominationIds = rankings.map((r) => r.nominationId);
+    const validNominationCount = await prisma.nomination.count({
+      where: { id: { in: submittedNominationIds }, seasonYear },
+    });
+    if (validNominationCount !== new Set(submittedNominationIds).size) {
+      return NextResponse.json({ error: 'Nomination not found in this season' }, { status: 404 });
+    }
 
     await prisma.$transaction(async (tx) => {
       // Delete rankings that were cleared by the user
@@ -58,11 +72,12 @@ export async function POST(request: NextRequest) {
           where: {
             userId,
             nominationId: { notIn: submittedNominationIds },
+            nomination: { seasonYear },
           },
         });
       } else {
         await tx.userNominationRanking.deleteMany({
-          where: { userId },
+          where: { userId, nomination: { seasonYear } },
         });
       }
 
@@ -91,6 +106,8 @@ export async function POST(request: NextRequest) {
       updated: rankings.length,
     });
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error batch saving nomination rankings:', error);
     return NextResponse.json(
       { error: 'Failed to save rankings' },

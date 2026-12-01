@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
+import { ensureSeasonParticipation, getSeasonYearFromRequest, getWritableSeasonYear, seasonContextErrorResponse } from '@/lib/season-context';
 
 // GET - Načíst všechny výběry aktuálního uživatele
 export async function GET(request: NextRequest) {
@@ -16,9 +17,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const seasonYear = await getSeasonYearFromRequest(request);
     const selections = await prisma.userMovieSelectionPrenom.findMany({
       where: {
         userId: session.user.id,
+        movie: { seasonYear },
       },
       include: {
         movie: true,
@@ -27,6 +30,8 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(selections);
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error fetching movie selections:', error);
     return NextResponse.json(
       { error: 'Failed to fetch selections' },
@@ -49,12 +54,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const seasonYear = await getWritableSeasonYear(request);
+    await ensureSeasonParticipation(session.user.id, seasonYear);
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { prenom1FinalSubmitted: true },
+      select: {
+        seasonParticipations: {
+          where: { seasonYear },
+          select: { prenom1FinalSubmitted: true },
+        },
+      },
     });
 
-    if (user?.prenom1FinalSubmitted) {
+    if (user?.seasonParticipations[0]?.prenom1FinalSubmitted) {
       return NextResponse.json(
         { error: 'Final submission already completed' },
         { status: 403 }
@@ -69,6 +81,14 @@ export async function POST(request: NextRequest) {
         { error: 'Missing required fields' },
         { status: 400 }
       );
+    }
+
+    const movie = await prisma.movie.findFirst({
+      where: { id: Number(movieId), seasonYear },
+      select: { id: true },
+    });
+    if (!movie) {
+      return NextResponse.json({ error: 'Movie not found in this season' }, { status: 404 });
     }
 
     // Upsert - vytvoř nebo aktualizuj
@@ -94,6 +114,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(selection);
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error saving movie selection:', error);
     return NextResponse.json(
       { error: 'Failed to save selection' },
@@ -116,12 +138,19 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
+    const seasonYear = await getWritableSeasonYear(request);
+    await ensureSeasonParticipation(session.user.id, seasonYear);
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { prenom1FinalSubmitted: true },
+      select: {
+        seasonParticipations: {
+          where: { seasonYear },
+          select: { prenom1FinalSubmitted: true },
+        },
+      },
     });
 
-    if (user?.prenom1FinalSubmitted) {
+    if (user?.seasonParticipations[0]?.prenom1FinalSubmitted) {
       return NextResponse.json(
         { error: 'Final submission already completed' },
         { status: 403 }
@@ -142,11 +171,14 @@ export async function DELETE(request: NextRequest) {
       where: {
         userId: session.user.id,
         movieId: parseInt(movieId),
+        movie: { seasonYear },
       },
     });
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error deleting movie selection:', error);
     return NextResponse.json(
       { error: 'Failed to delete selection' },
@@ -154,4 +186,3 @@ export async function DELETE(request: NextRequest) {
     );
   }
 }
-

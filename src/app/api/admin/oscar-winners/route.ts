@@ -4,6 +4,7 @@ import { auth } from '@/lib/auth';
 import { isAdmin } from '@/lib/constants';
 import prisma from '@/lib/prisma';
 import { emitWinnerAnnounced } from '@/lib/oscar-events';
+import { getWritableSeasonYear, seasonContextErrorResponse } from '@/lib/season-context';
 
 export async function DELETE(request: NextRequest) {
   try {
@@ -15,6 +16,7 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const seasonYear = await getWritableSeasonYear(request);
     const { categoryId, nominationId } = await request.json();
 
     if (!categoryId) {
@@ -24,8 +26,8 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const category = await prisma.category.findUnique({
-      where: { id: categoryId },
+    const category = await prisma.category.findFirst({
+      where: { id: categoryId, seasonYear },
       select: { slug: true },
     });
 
@@ -38,11 +40,11 @@ export async function DELETE(request: NextRequest) {
 
     if (nominationId) {
       await prisma.oscarWinner.deleteMany({
-        where: { categoryId, nominationId },
+        where: { categoryId, nominationId, seasonYear },
       });
     } else {
       await prisma.oscarWinner.deleteMany({
-        where: { categoryId },
+        where: { categoryId, seasonYear },
       });
     }
 
@@ -50,6 +52,8 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error removing oscar winner:', error);
     return NextResponse.json(
       { error: 'Failed to remove oscar winner' },
@@ -68,6 +72,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const seasonYear = await getWritableSeasonYear(request);
     const { categoryId, nominationId } = await request.json();
 
     if (!categoryId || !nominationId) {
@@ -77,8 +82,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const category = await prisma.category.findUnique({
-      where: { id: categoryId },
+    const category = await prisma.category.findFirst({
+      where: { id: categoryId, seasonYear },
       select: { slug: true },
     });
 
@@ -89,14 +94,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const nomination = await prisma.nomination.findFirst({
+      where: { id: nominationId, categoryId, seasonYear },
+      select: { id: true },
+    });
+    if (!nomination) {
+      return NextResponse.json(
+        { error: 'Nomination not found in this season category' },
+        { status: 404 }
+      );
+    }
+
     await prisma.oscarWinner.create({
-      data: { categoryId, nominationId },
+      data: { categoryId, nominationId, seasonYear },
     });
 
     emitWinnerAnnounced(category.slug);
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error saving oscar winner:', error);
     return NextResponse.json(
       { error: 'Failed to save oscar winner' },

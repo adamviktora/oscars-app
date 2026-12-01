@@ -4,6 +4,7 @@ import { auth } from '@/lib/auth';
 import { isAdmin } from '@/lib/constants';
 import { NOMINATION_CASH } from '@/lib/nomination-cash';
 import { NominationStatsClient } from '@/app/vysledky/nomination-stats/client';
+import { resolveSeasonYear } from '@/lib/season-context';
 
 const CATEGORY_ORDER = [
   'best-picture',
@@ -39,7 +40,13 @@ const ACTOR_CATEGORIES = new Set([
   'supporting-actress',
 ]);
 
-export default async function NominationStatsPage() {
+export default async function NominationStatsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ seasonYear?: string }>;
+}) {
+  const { seasonYear: requestedYear } = await searchParams;
+  const seasonYear = await resolveSeasonYear(requestedYear);
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -54,13 +61,23 @@ export default async function NominationStatsPage() {
   const userIsAdmin = isAdmin(currentUser?.email);
 
   const allUsers = await prisma.user.findMany({
-    where: { email: { not: 'robinzon@skaut.cz' } },
-    select: { id: true, name: true, nominationFinalSubmitted: true },
+    where: {
+      email: { not: 'robinzon@skaut.cz' },
+      seasonParticipations: { some: { seasonYear } },
+    },
+    select: {
+      id: true,
+      name: true,
+      seasonParticipations: {
+        where: { seasonYear },
+        select: { nominationFinalSubmitted: true },
+      },
+    },
   });
 
   const totalUsers = allUsers.length;
-  const finalizedUsers = allUsers.filter((u) => u.nominationFinalSubmitted);
-  const allFinalized = finalizedUsers.length === totalUsers;
+  const finalizedUsers = allUsers.filter((u) => u.seasonParticipations[0]?.nominationFinalSubmitted);
+  const allFinalized = totalUsers > 0 && finalizedUsers.length === totalUsers;
 
   if (!allFinalized && !userIsAdmin) {
     return (
@@ -80,12 +97,13 @@ export default async function NominationStatsPage() {
   const finalizedUserIds = new Set(finalizedUsers.map((u) => u.id));
 
   const categories = await prisma.category.findMany({
-    where: { nominations: { some: {} } },
+    where: { seasonYear, nominations: { some: { seasonYear } } },
     select: {
       id: true,
       name: true,
       slug: true,
       nominations: {
+        where: { seasonYear },
         orderBy: { defaultOrder: 'asc' },
         select: {
           id: true,
@@ -109,6 +127,7 @@ export default async function NominationStatsPage() {
   const rankings = await prisma.userNominationRanking.findMany({
     where: {
       userId: { in: [...finalizedUserIds] },
+      nomination: { seasonYear },
     },
     select: {
       userId: true,

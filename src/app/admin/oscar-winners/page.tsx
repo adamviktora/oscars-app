@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { OscarWinnersClient } from '@/app/admin/oscar-winners/client';
 import { sortByCategory } from '@/lib/category-order';
+import { getCurrentSeasonYear } from '@/lib/season-context';
 
 const ACTOR_CATEGORIES = new Set([
   'actor',
@@ -10,12 +11,15 @@ const ACTOR_CATEGORIES = new Set([
 ]);
 
 export default async function AdminOscarWinnersPage() {
+  const seasonYear = await getCurrentSeasonYear();
   const categories = await prisma.category.findMany({
     where: {
-      nominations: { some: {} },
+      seasonYear,
+      nominations: { some: { seasonYear } },
     },
     include: {
       nominations: {
+        where: { seasonYear },
         include: {
           movie: { select: { name: true } },
           actor: { select: { fullName: true } },
@@ -23,6 +27,7 @@ export default async function AdminOscarWinnersPage() {
         orderBy: { defaultOrder: 'asc' },
       },
       oscarWinners: {
+        where: { seasonYear },
         select: { nominationId: true },
       },
     },

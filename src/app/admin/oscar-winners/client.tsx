@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { Trophy, Loader2, Check, X, AlertTriangle } from 'lucide-react';
+import { fetchForSeason } from '@/lib/season-fetch';
 
 interface Nomination {
   id: number;
@@ -61,7 +62,7 @@ export function OscarWinnersClient({ categories }: Props) {
 
     try {
       if (type === 'add' && nominationId) {
-        const response = await fetch('/api/admin/oscar-winners', {
+        const response = await fetchForSeason('/api/admin/oscar-winners', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ categoryId, nominationId }),
@@ -75,7 +76,7 @@ export function OscarWinnersClient({ categories }: Props) {
           [categoryId]: [...(prev[categoryId] ?? []), nominationId],
         }));
       } else if (type === 'remove' && nominationId) {
-        const response = await fetch('/api/admin/oscar-winners', {
+        const response = await fetchForSeason('/api/admin/oscar-winners', {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ categoryId, nominationId }),
@@ -89,7 +90,7 @@ export function OscarWinnersClient({ categories }: Props) {
           [categoryId]: (prev[categoryId] ?? []).filter((id) => id !== nominationId),
         }));
       } else {
-        const response = await fetch('/api/admin/oscar-winners', {
+        const response = await fetchForSeason('/api/admin/oscar-winners', {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ categoryId }),

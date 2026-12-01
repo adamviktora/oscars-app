@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { calculatePrize } from '@/lib/prenom2';
 import { Prenom2LeaderboardClient } from './client';
+import { resolveSeasonYear } from '@/lib/season-context';
 
 export interface CategoryResult {
   categoryId: number;
@@ -21,10 +22,17 @@ export interface UserScore {
   categoryResults: CategoryResult[];
 }
 
-export default async function Prenom2LeaderboardPage() {
+export default async function Prenom2LeaderboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ seasonYear?: string }>;
+}) {
+  const { seasonYear: requestedYear } = await searchParams;
+  const seasonYear = await resolveSeasonYear(requestedYear);
   // Get all categories (only prenom2) with their shortlist size
   const categories = await prisma.category.findMany({
     where: {
+      seasonYear,
       isPrenom2: true,
     },
     orderBy: { order: 'asc' },
@@ -32,9 +40,11 @@ export default async function Prenom2LeaderboardPage() {
       id: true,
       name: true,
       shortlistNominations: {
+        where: { movie: { seasonYear } },
         select: { movieId: true },
       },
       nominations: {
+        where: { seasonYear },
         select: {
           movieId: true,
           movie: { select: { name: true } },
@@ -78,13 +88,16 @@ export default async function Prenom2LeaderboardPage() {
   // Get all users who finalized prenom2
   const users = await prisma.user.findMany({
     where: {
-      prenom2FinalSubmitted: true,
+      seasonParticipations: {
+        some: { seasonYear, prenom2FinalSubmitted: true },
+      },
       email: { not: 'robinzon@skaut.cz' },
     },
     select: {
       id: true,
       name: true,
       prenom2Selections: {
+        where: { category: { seasonYear } },
         select: {
           categoryId: true,
           movieId: true,

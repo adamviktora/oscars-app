@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { getSeasonYearFromRequest, seasonContextErrorResponse } from '@/lib/season-context';
 
 // Czech alphabet order: A Á B C Č D Ď E É Ě F G H CH I Í J K L M N Ň O Ó P Q R Ř S Š T Ť U Ú Ů V W X Y Ý Z Ž
 const czechOrder: Record<string, number> = {
@@ -70,17 +71,20 @@ function czechCompare(a: string, b: string): number {
   return aLower.length - bLower.length;
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const seasonYear = await getSeasonYearFromRequest(request);
     // Cache categories for 5 minutes using Prisma Accelerate
     // Only include categories that are part of prenom2
     const categories = await prisma.category.findMany({
       where: {
+        seasonYear,
         isPrenom2: true,
       },
       orderBy: { order: 'asc' },
       include: {
         shortlistNominations: {
+          where: { movie: { seasonYear } },
           include: {
             movie: true,
           },
@@ -117,6 +121,8 @@ export async function GET() {
       },
     });
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error fetching prenom2 categories:', error);
     return NextResponse.json(
       { error: 'Failed to fetch categories' },

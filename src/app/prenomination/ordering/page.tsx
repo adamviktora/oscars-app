@@ -19,6 +19,7 @@ import {
 import { SortableMovieCard } from '@/components/prenomination/sortable-movie-card';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { fetchForSeason } from '@/lib/season-fetch';
 
 interface MovieWithRanking {
   id: number;
@@ -59,7 +60,7 @@ export default function OrderingPage() {
       // Save each movie's ranking
       await Promise.all(
         orderedMovies.map((movie) =>
-          fetch('/api/movie-selection-prenom', {
+          fetchForSeason('/api/movie-selection-prenom', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -80,7 +81,7 @@ export default function OrderingPage() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const res = await fetch('/api/movie-selection-prenom');
+        const res = await fetchForSeason('/api/movie-selection-prenom');
         if (!res.ok) {
           if (res.status === 401) {
             setError('Musíte být přihlášeni pro zobrazení této stránky.');
@@ -94,7 +95,7 @@ export default function OrderingPage() {
         const data: MovieWithRanking[] = await res.json();
 
         try {
-          const statusRes = await fetch('/api/user/final-submissions');
+          const statusRes = await fetchForSeason('/api/user/final-submissions');
           if (statusRes.ok) {
             const statusData = await statusRes.json();
             setFinalSubmitted(Boolean(statusData.prenom1FinalSubmitted));
@@ -285,4 +286,3 @@ export default function OrderingPage() {
     </div>
   );
 }
-

@@ -51,9 +51,9 @@ export function computePrenom1Scores(
   return scores;
 }
 
-export async function fetchPrenom1LeaderboardData() {
+export async function fetchPrenom1LeaderboardData(seasonYear: number) {
   const bestPictureCategory = await prisma.category.findUnique({
-    where: { slug: 'best-picture' },
+    where: { seasonYear_slug: { seasonYear, slug: 'best-picture' } },
     include: { nominations: { select: { movieId: true } } },
   });
   const nominatedMovieIds = new Set(
@@ -61,15 +61,18 @@ export async function fetchPrenom1LeaderboardData() {
   );
 
   const allMovies = await prisma.movie.findMany({
-    where: { prenom1Order: { not: null } },
+    where: { seasonYear, prenom1Order: { not: null } },
     select: { id: true, name: true },
   });
 
   const allSelections = await prisma.userMovieSelectionPrenom.findMany({
     where: {
       ranking: { not: null, lte: 10 },
+      movie: { seasonYear },
       user: {
-        prenom1FinalSubmitted: true,
+        seasonParticipations: {
+          some: { seasonYear, prenom1FinalSubmitted: true },
+        },
         email: { not: 'robinzon@skaut.cz' },
       },
     },
@@ -93,19 +96,21 @@ export async function fetchPrenom1LeaderboardData() {
   return { nominatedMovieIds, moviePreferencePoints, movieNames };
 }
 
-export async function getPrenom1PositionMap(): Promise<Map<string, number>> {
+export async function getPrenom1PositionMap(seasonYear: number): Promise<Map<string, number>> {
   const { nominatedMovieIds, moviePreferencePoints } =
-    await fetchPrenom1LeaderboardData();
+    await fetchPrenom1LeaderboardData(seasonYear);
 
   const users = await prisma.user.findMany({
     where: {
-      prenom1FinalSubmitted: true,
+      seasonParticipations: {
+        some: { seasonYear, prenom1FinalSubmitted: true },
+      },
       email: { not: 'robinzon@skaut.cz' },
     },
     select: {
       id: true,
       movieSelectionsPrenom: {
-        where: { ranking: { not: null, lte: 10 } },
+        where: { ranking: { not: null, lte: 10 }, movie: { seasonYear } },
         select: { movieId: true, ranking: true },
       },
     },

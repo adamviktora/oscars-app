@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { Send, ChevronDown, ChevronUp, Check, Save, Loader2 } from 'lucide-react';
 import MovieCheckbox from '@/components/prenom2/movie-checkbox';
+import { fetchForSeason } from '@/lib/season-fetch';
 
 interface Movie {
   id: number;
@@ -91,7 +92,7 @@ export default function Prenomination2Page() {
     const loadData = async () => {
       try {
         // Load categories with movies
-        const categoriesRes = await fetch('/api/prenom2/categories');
+        const categoriesRes = await fetchForSeason('/api/prenom2/categories');
         if (!categoriesRes.ok) throw new Error('Nepodařilo se načíst kategorie');
         const categoriesData = await categoriesRes.json();
         setCategories(categoriesData);
@@ -103,7 +104,7 @@ export default function Prenomination2Page() {
 
         // Try to load user's selections
         try {
-          const selectionsRes = await fetch('/api/prenom2/selections');
+          const selectionsRes = await fetchForSeason('/api/prenom2/selections');
           if (selectionsRes.ok) {
             const selectionsData: Selection[] = await selectionsRes.json();
             const selectionsSet = new Set<string>();
@@ -119,7 +120,7 @@ export default function Prenomination2Page() {
 
         // Load final submission status
         try {
-          const statusRes = await fetch('/api/user/final-submissions');
+          const statusRes = await fetchForSeason('/api/user/final-submissions');
           if (statusRes.ok) {
             const statusData = await statusRes.json();
             setFinalSubmitted(Boolean(statusData.prenom2FinalSubmitted));
@@ -182,7 +183,7 @@ export default function Prenomination2Page() {
     setError(null);
     
     try {
-      const response = await fetch('/api/prenom2/selections/batch', {
+      const response = await fetchForSeason('/api/prenom2/selections/batch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ toAdd, toRemove }),
@@ -219,7 +220,7 @@ export default function Prenomination2Page() {
     }
 
     try {
-      const response = await fetch('/api/prenom2/finalize', {
+      const response = await fetchForSeason('/api/prenom2/finalize', {
         method: 'POST',
       });
 

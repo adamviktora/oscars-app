@@ -2,6 +2,7 @@
 
 import { useState, useRef } from 'react';
 import { Save, Loader2, Check, AlertTriangle } from 'lucide-react';
+import { fetchForSeason } from '@/lib/season-fetch';
 
 interface Movie {
   id: number;
@@ -55,7 +56,7 @@ export function NominationsClient({
     setSaved(false);
 
     try {
-      const response = await fetch('/api/admin/nominations', {
+      const response = await fetchForSeason('/api/admin/nominations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

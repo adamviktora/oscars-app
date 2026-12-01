@@ -1,18 +1,22 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { getSeasonYearFromRequest, seasonContextErrorResponse } from '@/lib/season-context';
 
 // GET all categories with their nominations (sorted by defaultOrder)
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const seasonYear = await getSeasonYearFromRequest(request);
     const categories = await prisma.category.findMany({
       where: {
+        seasonYear,
         nominations: {
-          some: {}, // Only categories that have nominations
+          some: { seasonYear },
         },
       },
       orderBy: { order: 'asc' },
       include: {
         nominations: {
+          where: { seasonYear },
           orderBy: { defaultOrder: 'asc' },
           include: {
             movie: {
@@ -52,6 +56,8 @@ export async function GET() {
 
     return NextResponse.json(result);
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error fetching nomination categories:', error);
     return NextResponse.json(
       { error: 'Failed to fetch categories' },

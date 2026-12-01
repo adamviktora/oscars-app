@@ -24,9 +24,9 @@ export function calculatePrize(correctGuesses: number, shortlistSize: number): n
   return 0;
 }
 
-export async function getPrenom2TotalsByUser(): Promise<Map<string, number>> {
+export async function getPrenom2TotalsByUser(seasonYear: number): Promise<Map<string, number>> {
   const categories = await prisma.category.findMany({
-    where: { isPrenom2: true },
+    where: { seasonYear, isPrenom2: true },
     select: {
       id: true,
       shortlistNominations: { select: { movieId: true } },
@@ -47,11 +47,14 @@ export async function getPrenom2TotalsByUser(): Promise<Map<string, number>> {
   const users = await prisma.user.findMany({
     where: {
       email: { not: 'robinzon@skaut.cz' },
-      nominationFinalSubmitted: true,
+      seasonParticipations: {
+        some: { seasonYear, nominationFinalSubmitted: true },
+      },
     },
     select: {
       id: true,
       prenom2Selections: {
+        where: { category: { seasonYear } },
         select: { categoryId: true, movieId: true },
       },
     },

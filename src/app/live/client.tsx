@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { sortByCategory } from '@/lib/category-order';
 import { NOMINATION_CASH } from '@/lib/nomination-cash';
+import { fetchForSeason } from '@/lib/season-fetch';
 
 const POOL_PER_PERSON = 350;
 const REST_RATIO = [110, 20, 15, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
@@ -101,7 +102,7 @@ export function LiveResultsClient() {
 
   const fetchResults = useCallback(async () => {
     try {
-      const res = await fetch('/api/oscar-results');
+      const res = await fetchForSeason('/api/oscar-results');
       if (res.ok) {
         const json = await res.json();
         setData(json);

@@ -1,9 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
+import { getWritableSeasonYear, seasonContextErrorResponse } from '@/lib/season-context';
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   try {
     const session = await auth.api.getSession({
       headers: await headers(),
@@ -16,13 +17,21 @@ export async function POST() {
       );
     }
 
-    await prisma.user.update({
-      where: { id: session.user.id },
-      data: { prenom2FinalSubmitted: true },
+    const seasonYear = await getWritableSeasonYear(request);
+    await prisma.userSeasonParticipation.upsert({
+      where: { userId_seasonYear: { userId: session.user.id, seasonYear } },
+      update: { prenom2FinalSubmitted: true },
+      create: {
+        userId: session.user.id,
+        seasonYear,
+        prenom2FinalSubmitted: true,
+      },
     });
 
     return NextResponse.json({ success: true });
   } catch (error) {
+    const seasonError = seasonContextErrorResponse(error);
+    if (seasonError) return seasonError;
     console.error('Error finalizing prenom2 submission:', error);
     return NextResponse.json(
       { error: 'Failed to finalize prenom2 submission' },

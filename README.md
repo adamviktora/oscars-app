@@ -35,6 +35,12 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
+## Oscar seasons
+
+The season marked `isCurrent` in `oscar_season` is used by normal app routes. Previous seasons are listed under `/archive`; selecting one opens its results in read-only mode. Movies, categories, nominations, winners, and user participation are scoped by `seasonYear`.
+
+When opening a new season, create its `OscarSeason` row, mark it current, create that season's data with the matching year, and ensure the previous season is no longer current. User accounts remain shared between seasons.
+
 ## Application user guide (česky)
 
 1. Otevřete stránku https://oscars-app.vercel.app

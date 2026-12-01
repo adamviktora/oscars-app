@@ -4,6 +4,7 @@ import { auth } from '@/lib/auth';
 import { isAdmin } from '@/lib/constants';
 import { calculatePrize } from '@/lib/prenom2';
 import { getPrenom1PositionMap } from '@/lib/prenom1';
+import { resolveSeasonYear } from '@/lib/season-context';
 import { NominationResultsClient } from './client';
 
 const CATEGORY_ORDER = [
@@ -40,7 +41,13 @@ const ACTOR_CATEGORIES = new Set([
   'supporting-actress',
 ]);
 
-export default async function NominationResultsPage() {
+export default async function NominationResultsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ seasonYear?: string }>;
+}) {
+  const { seasonYear: requestedYear } = await searchParams;
+  const seasonYear = await resolveSeasonYear(requestedYear);
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -48,20 +55,28 @@ export default async function NominationResultsPage() {
   const currentUser = session
     ? await prisma.user.findUnique({
         where: { id: session.user.id },
-        select: { nominationFinalSubmitted: true, email: true },
+        select: {
+          email: true,
+          seasonParticipations: {
+            where: { seasonYear },
+            select: { nominationFinalSubmitted: true },
+          },
+        },
       })
     : null;
 
   // Fetch nomination categories sorted by CATEGORY_ORDER
   const categories = await prisma.category.findMany({
     where: {
-      nominations: { some: {} },
+      seasonYear,
+      nominations: { some: { seasonYear } },
     },
     select: {
       id: true,
       name: true,
       slug: true,
       nominations: {
+        where: { seasonYear },
         orderBy: { defaultOrder: 'asc' },
         select: {
           id: true,
@@ -84,12 +99,12 @@ export default async function NominationResultsPage() {
 
   // Fetch prenom2 categories for bonus calculation
   const prenom2Categories = await prisma.category.findMany({
-    where: { isPrenom2: true },
+    where: { seasonYear, isPrenom2: true },
     orderBy: { order: 'asc' },
     select: {
       id: true,
-      shortlistNominations: { select: { movieId: true } },
-      nominations: { select: { movieId: true } },
+      shortlistNominations: { where: { movie: { seasonYear } }, select: { movieId: true } },
+      nominations: { where: { seasonYear }, select: { movieId: true } },
     },
   });
 
@@ -103,25 +118,31 @@ export default async function NominationResultsPage() {
     ])
   );
 
-  const prenom1PositionMap = await getPrenom1PositionMap();
+  const prenom1PositionMap = await getPrenom1PositionMap(seasonYear);
 
   // Fetch all users with nomination rankings + prenom2 selections
   const users = await prisma.user.findMany({
     where: {
       email: { not: 'robinzon@skaut.cz' },
+      seasonParticipations: { some: { seasonYear } },
     },
     select: {
       id: true,
       name: true,
       email: true,
-      nominationFinalSubmitted: true,
+      seasonParticipations: {
+        where: { seasonYear },
+        select: { nominationFinalSubmitted: true },
+      },
       nominationRankings: {
+        where: { nomination: { seasonYear } },
         select: {
           nominationId: true,
           ranking: true,
         },
       },
       prenom2Selections: {
+        where: { category: { seasonYear } },
         select: {
           categoryId: true,
           movieId: true,
@@ -282,7 +303,7 @@ export default async function NominationResultsPage() {
     return {
       id: user.id,
       name: user.name,
-      finalSubmitted: user.nominationFinalSubmitted,
+      finalSubmitted: user.seasonParticipations[0]?.nominationFinalSubmitted ?? false,
       prenom1Position: prenom1PositionMap.get(user.id) ?? null,
       completeCategories,
       totalCategories: categoriesData.length,
@@ -315,7 +336,7 @@ export default async function NominationResultsPage() {
     <NominationResultsClient
       users={usersData}
       categories={categoriesData}
-      viewerFinalized={currentUser?.nominationFinalSubmitted ?? false}
+      viewerFinalized={currentUser?.seasonParticipations[0]?.nominationFinalSubmitted ?? false}
       viewerIsAdmin={isAdmin(currentUser?.email)}
     />
   );
