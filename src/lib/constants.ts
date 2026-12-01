@@ -1,4 +1,4 @@
-export const REGISTRATION_OPEN = false;
+export const REGISTRATION_OPEN = true; // Set to false to disable new user registrations
 
 export const ORDERING_PAGE_LABEL = 'Seřadit TOP filmy';
 
