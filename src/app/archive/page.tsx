@@ -19,7 +19,9 @@ export default async function ArchivePage() {
         <ul className="menu bg-base-200 rounded-box max-w-md">
           {seasons.map(({ year }) => (
             <li key={year}>
-              <Link href={`/archive/${year}`}>🏆 Oscars {year}</Link>
+              <Link href={`/vysledky/nomination-leaderboard?seasonYear=${year}`}>
+                🏆 Oscars {year}
+              </Link>
             </li>
           ))}
         </ul>
