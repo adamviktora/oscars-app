@@ -8,38 +8,39 @@ datasource db {
 }
 
 model User {
-  id                          String                     @id
-  name                        String
-  email                       String                     @unique
-  emailVerified               Boolean                    @default(false)
-  image                       String?
-  createdAt                   DateTime                   @default(now())
-  updatedAt                   DateTime                   @default(now()) @updatedAt
-  prenom1FinalSubmitted       Boolean                    @default(false)
-  prenom2FinalSubmitted       Boolean                    @default(false)
-  nominationFinalSubmitted    Boolean                    @default(false)
-  keepNominationDefaultOrder  Boolean                    @default(false)
-  accounts                    Account[]
-  sessions                    Session[]
-  movieSelectionsPrenom       UserMovieSelectionPrenom[]
-  prenom2Selections           UserPrenom2Selection[]
-  nominationRankings          UserNominationRanking[]
-  seasonParticipations        UserSeasonParticipation[]
-  seasonSurveySubmissions     SeasonSurveySubmission[]
+  id                         String                     @id
+  name                       String
+  email                      String                     @unique
+  emailVerified              Boolean                    @default(false)
+  image                      String?
+  createdAt                  DateTime                   @default(now())
+  updatedAt                  DateTime                   @default(now()) @updatedAt
+  prenom1FinalSubmitted      Boolean                    @default(false)
+  prenom2FinalSubmitted      Boolean                    @default(false)
+  nominationFinalSubmitted   Boolean                    @default(false)
+  keepNominationDefaultOrder Boolean                    @default(false)
+  accounts                   Account[]
+  sessions                   Session[]
+  movieSelectionsPrenom      UserMovieSelectionPrenom[]
+  prenom2Selections          UserPrenom2Selection[]
+  nominationRankings         UserNominationRanking[]
+  seasonParticipations       UserSeasonParticipation[]
+  seasonSurveySubmissions    SeasonSurveySubmission[]
+  candidateVotes             MembershipCandidateVote[]
 
   @@map("user")
 }
 
 model OscarSeason {
-  year           Int                       @id
-  isCurrent      Boolean                   @default(false)
-  createdAt      DateTime                  @default(now())
-  updatedAt      DateTime                  @updatedAt
-  movies         Movie[]
-  categories     Category[]
-  nominations    Nomination[]
-  oscarWinners   OscarWinner[]
-  participations UserSeasonParticipation[]
+  year              Int                       @id
+  isCurrent         Boolean                   @default(false)
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  movies            Movie[]
+  categories        Category[]
+  nominations       Nomination[]
+  oscarWinners      OscarWinner[]
+  participations    UserSeasonParticipation[]
   surveySubmissions SeasonSurveySubmission[]
 
   @@index([isCurrent])
@@ -47,15 +48,15 @@ model OscarSeason {
 }
 
 model UserSeasonParticipation {
-  id                       Int        @id @default(autoincrement())
+  id                       Int         @id @default(autoincrement())
   userId                   String
   seasonYear               Int
-  prenom1FinalSubmitted    Boolean    @default(false)
-  prenom2FinalSubmitted    Boolean    @default(false)
-  nominationFinalSubmitted Boolean    @default(false)
-  createdAt                DateTime   @default(now())
-  updatedAt                DateTime   @updatedAt
-  user                     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prenom1FinalSubmitted    Boolean     @default(false)
+  prenom2FinalSubmitted    Boolean     @default(false)
+  nominationFinalSubmitted Boolean     @default(false)
+  createdAt                DateTime    @default(now())
+  updatedAt                DateTime    @updatedAt
+  user                     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   season                   OscarSeason @relation(fields: [seasonYear], references: [year], onDelete: Restrict)
 
   @@unique([userId, seasonYear])
@@ -83,6 +84,40 @@ model SeasonSurveySubmission {
   @@unique([userId, seasonYear])
   @@index([seasonYear])
   @@map("season_survey_submission")
+}
+
+enum CandidateGender {
+  MALE
+  FEMALE
+}
+
+model MembershipCandidate {
+  id          Int                       @id @default(autoincrement())
+  name        String                    @db.VarChar(200)
+  gender      CandidateGender           @default(MALE)
+  description String                    @db.Text
+  ownWords    String                    @db.Text
+  createdAt   DateTime                  @default(now())
+  votes       MembershipCandidateVote[]
+
+  @@map("membership_candidate")
+}
+
+model MembershipCandidateVote {
+  id          Int                 @id @default(autoincrement())
+  candidateId Int
+  userId      String
+  accept      Boolean
+  note        String?             @db.Text
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  candidate   MembershipCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([candidateId, userId])
+  @@index([candidateId])
+  @@index([userId])
+  @@map("membership_candidate_vote")
 }
 
 model Session {
@@ -215,7 +250,7 @@ model Nomination {
   categoryId   Int
   movieId      Int
   actorId      Int?
-  defaultOrder Int?                    // 1-10 for best picture, 1-5 for others (order in official nomination list)
+  defaultOrder Int? // 1-10 for best picture, 1-5 for others (order in official nomination list)
   createdAt    DateTime                @default(now())
   category     Category                @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   movie        Movie                   @relation(fields: [movieId], references: [id], onDelete: Cascade)
@@ -234,15 +269,15 @@ model Nomination {
 // ============================================
 
 model UserNominationRanking {
-  id           Int        @id @default(autoincrement())
+  id           Int      @id @default(autoincrement())
   userId       String
   nominationId Int
-  ranking      Int        // 1-5 (or 1-10 for best picture)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  ranking      Int // 1-5 (or 1-10 for best picture)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  nomination   Nomination @relation(fields: [nominationId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  nomination Nomination @relation(fields: [nominationId], references: [id], onDelete: Cascade)
 
   @@unique([userId, nominationId])
   @@map("user_nomination_ranking")
@@ -253,15 +288,15 @@ model UserNominationRanking {
 // ============================================
 
 model OscarWinner {
-  id           Int        @id @default(autoincrement())
+  id           Int      @id @default(autoincrement())
   seasonYear   Int?
   categoryId   Int
-  nominationId Int        @unique
-  createdAt    DateTime   @default(now())
+  nominationId Int      @unique
+  createdAt    DateTime @default(now())
 
-  category     Category   @relation(fields: [categoryId], references: [id])
-  nomination   Nomination @relation(fields: [nominationId], references: [id])
-  season       OscarSeason? @relation(fields: [seasonYear], references: [year], onDelete: Restrict)
+  category   Category     @relation(fields: [categoryId], references: [id])
+  nomination Nomination   @relation(fields: [nominationId], references: [id])
+  season     OscarSeason? @relation(fields: [seasonYear], references: [year], onDelete: Restrict)
 
   @@unique([categoryId, nominationId])
   @@index([seasonYear])

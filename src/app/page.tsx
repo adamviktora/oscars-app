@@ -7,6 +7,7 @@ import { Archive } from 'lucide-react';
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { SeasonSurvey } from '@/components/season-survey';
+import { CandidateVoting } from '@/components/candidate-voting';
 
 export default async function Home() {
   const seasonYear = await getCurrentSeasonYear();
@@ -45,15 +46,26 @@ export default async function Home() {
   }
 
   const userIsAdmin = isAdmin(session.user.email);
-  let seasonSurvey: { id: number } | null = null;
+  let seasonSurvey: { id: number; response: string } | null = null;
   let seasonSurveyUnavailable = false;
+  let candidateVotingUnavailable = false;
+  let candidateBallotSubmitted = false;
+  let candidates: {
+    id: number;
+    name: string;
+    gender: 'MALE' | 'FEMALE';
+    description: string;
+    ownWords: string;
+    vote: boolean | null;
+    note: string | null;
+  }[] = [];
 
   try {
     seasonSurvey = await prisma.seasonSurveySubmission.findUnique({
       where: {
         userId_seasonYear: { userId: session.user.id, seasonYear },
       },
-      select: { id: true },
+      select: { id: true, response: true },
     });
   } catch (error) {
     if (
@@ -63,6 +75,52 @@ export default async function Home() {
       seasonSurveyUnavailable = true;
     } else {
       throw error;
+    }
+  }
+
+  if (seasonSurvey?.response === 'YES') {
+    try {
+      const [candidateRows, votes] = await Promise.all([
+        prisma.membershipCandidate.findMany({
+          orderBy: { id: 'asc' },
+          select: {
+            id: true,
+            name: true,
+            gender: true,
+            description: true,
+            ownWords: true,
+          },
+        }),
+        prisma.membershipCandidateVote.findMany({
+          where: { userId: session.user.id },
+          select: { candidateId: true, accept: true, note: true },
+        }),
+      ]);
+      candidateBallotSubmitted =
+        candidateRows.length > 0 && votes.length === candidateRows.length;
+
+      if (!candidateBallotSubmitted) {
+        const voteByCandidate = new Map(
+          votes.map(({ candidateId, accept, note }) => [
+            candidateId,
+            { accept, note },
+          ])
+        );
+        candidates = candidateRows.map((candidate) => ({
+          ...candidate,
+          vote: voteByCandidate.get(candidate.id)?.accept ?? null,
+          note: voteByCandidate.get(candidate.id)?.note ?? null,
+        }));
+      }
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2021'
+      ) {
+        candidateVotingUnavailable = true;
+      } else {
+        throw error;
+      }
     }
   }
 
@@ -79,6 +137,17 @@ export default async function Home() {
           </div>
         ) : (
           !seasonSurvey && <SeasonSurvey seasonYear={seasonYear} />
+        )}
+        {seasonSurvey?.response === 'YES' && !candidateBallotSubmitted && (
+          candidateVotingUnavailable ? (
+            <div className="alert alert-warning mx-auto mt-8 max-w-2xl" role="status">
+              <span>
+                Hlasování o uchazečích bude dostupné po aplikování databázové migrace.
+              </span>
+            </div>
+          ) : (
+            <CandidateVoting candidates={candidates} />
+          )
         )}
 
         {/* Live Oscar results - main CTA */}
@@ -120,6 +189,12 @@ export default async function Home() {
                 className="btn btn-warning btn-outline"
               >
                 📋 Prenominační 2.0
+              </Link>
+              <Link
+                href="/admin/candidates"
+                className="btn btn-warning btn-outline"
+              >
+                🗳️ Hlasování o uchazečích
               </Link>
             </div>
           </div>
