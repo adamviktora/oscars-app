@@ -1,7 +1,11 @@
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
 import Link from 'next/link';
-import { isAdmin, REGISTRATION_OPEN } from '@/lib/constants';
+import {
+  CANDIDATE_VOTING_ENABLED,
+  isAdmin,
+  REGISTRATION_OPEN,
+} from '@/lib/constants';
 import { getCurrentSeasonYear } from '@/lib/season-context';
 import { Archive } from 'lucide-react';
 import { Prisma } from '@prisma/client';
@@ -78,7 +82,7 @@ export default async function Home() {
     }
   }
 
-  if (seasonSurvey?.response === 'YES') {
+  if (CANDIDATE_VOTING_ENABLED && seasonSurvey?.response === 'YES') {
     try {
       const [candidateRows, votes] = await Promise.all([
         prisma.membershipCandidate.findMany({
@@ -138,18 +142,22 @@ export default async function Home() {
         ) : (
           !seasonSurvey && <SeasonSurvey seasonYear={seasonYear} />
         )}
-        {seasonSurvey?.response === 'YES' && !candidateBallotSubmitted && (
-          candidateVotingUnavailable ? (
-            <div className="alert alert-warning mx-auto mt-8 max-w-2xl" role="status">
+        {CANDIDATE_VOTING_ENABLED &&
+          seasonSurvey?.response === 'YES' &&
+          !candidateBallotSubmitted &&
+          (candidateVotingUnavailable ? (
+            <div
+              className="alert alert-warning mx-auto mt-8 max-w-2xl"
+              role="status"
+            >
               <span>
-                Hlasování o uchazečích bude dostupné po aplikování databázové migrace.
+                Hlasování o uchazečích bude dostupné po aplikování databázové
+                migrace.
               </span>
             </div>
           ) : (
             <CandidateVoting candidates={candidates} />
-          )
-        )}
-
+          ))}
         {/* Live Oscar results - main CTA */}
         {/* <div className="mb-8 p-6 bg-linear-to-r from-amber-500/20 to-yellow-500/20 rounded-xl border border-amber-500/30">
           <h3 className="text-xl font-bold mb-3 flex items-center justify-center gap-2">
