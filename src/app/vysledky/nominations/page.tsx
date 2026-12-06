@@ -4,7 +4,10 @@ import { auth } from '@/lib/auth';
 import { isAdmin } from '@/lib/constants';
 import { calculatePrize } from '@/lib/prenom2';
 import { getPrenom1PositionMap } from '@/lib/prenom1';
-import { resolveSeasonYear } from '@/lib/season-context';
+import {
+  getSeasonSurveyParticipantWhere,
+  resolveSeasonYear,
+} from '@/lib/season-context';
 import { NominationResultsClient } from './client';
 
 const CATEGORY_ORDER = [
@@ -123,6 +126,7 @@ export default async function NominationResultsPage({
   // Fetch all users with nomination rankings + prenom2 selections
   const users = await prisma.user.findMany({
     where: {
+      ...getSeasonSurveyParticipantWhere(seasonYear),
       email: { not: 'robinzon@skaut.cz' },
       seasonParticipations: { some: { seasonYear } },
     },

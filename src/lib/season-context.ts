@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
+import { SEASON_SURVEY_REQUIRED_FROM_YEAR } from '@/lib/constants';
 import prisma from '@/lib/prisma';
 
 export async function getCurrentSeasonYear(): Promise<number> {
@@ -66,11 +68,47 @@ export async function ensureSeasonParticipation(
   userId: string,
   seasonYear: number,
 ): Promise<void> {
+  await assertSeasonSurveyParticipation(userId, seasonYear);
   await prisma.userSeasonParticipation.upsert({
     where: { userId_seasonYear: { userId, seasonYear } },
     update: {},
     create: { userId, seasonYear },
   });
+}
+
+export function getSeasonSurveyParticipantWhere(
+  seasonYear: number,
+): Prisma.UserWhereInput {
+  if (seasonYear < SEASON_SURVEY_REQUIRED_FROM_YEAR) return {};
+
+  return {
+    seasonSurveySubmissions: {
+      some: { seasonYear, response: 'YES' },
+    },
+  };
+}
+
+export async function assertSeasonSurveyParticipation(
+  userId: string,
+  seasonYear: number,
+): Promise<void> {
+  if (seasonYear < SEASON_SURVEY_REQUIRED_FROM_YEAR) return;
+
+  const submission = await prisma.seasonSurveySubmission.findUnique({
+    where: { userId_seasonYear: { userId, seasonYear } },
+    select: { response: true },
+  });
+
+  if (submission?.response !== 'YES') {
+    throw new SeasonSurveyParticipationRequiredError();
+  }
+}
+
+export class SeasonSurveyParticipationRequiredError extends Error {
+  constructor() {
+    super('A YES response is required to participate in this Oscar season');
+    this.name = 'SeasonSurveyParticipationRequiredError';
+  }
 }
 
 function getRefererSeasonYear(referer: string | null): string | null {
@@ -93,6 +131,10 @@ export class ArchivedSeasonError extends Error {
 
 export function getSeasonContextError(error: unknown): { message: string; status: number } | null {
   if (error instanceof ArchivedSeasonError) {
+    return { message: error.message, status: 403 };
+  }
+
+  if (error instanceof SeasonSurveyParticipationRequiredError) {
     return { message: error.message, status: 403 };
   }
 

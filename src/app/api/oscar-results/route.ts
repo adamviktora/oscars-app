@@ -5,7 +5,11 @@ import prisma from '@/lib/prisma';
 import { getNominationCashReward } from '@/lib/nomination-cash';
 import { getPrenom2TotalsByUser } from '@/lib/prenom2';
 import { isAdmin } from '@/lib/constants';
-import { getSeasonYearFromRequest, seasonContextErrorResponse } from '@/lib/season-context';
+import {
+  getSeasonSurveyParticipantWhere,
+  getSeasonYearFromRequest,
+  seasonContextErrorResponse,
+} from '@/lib/season-context';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +38,7 @@ export async function GET(request: NextRequest) {
       }),
       prisma.user.findMany({
         where: {
+          ...getSeasonSurveyParticipantWhere(seasonYear),
           email: { not: 'robinzon@skaut.cz' },
           seasonParticipations: {
             some: { seasonYear, nominationFinalSubmitted: true },

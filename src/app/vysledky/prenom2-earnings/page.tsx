@@ -1,7 +1,10 @@
 import prisma from '@/lib/prisma';
 import { calculatePrize } from '@/lib/prenom2';
 import { Prenom2EarningsClient } from './client';
-import { resolveSeasonYear } from '@/lib/season-context';
+import {
+  getSeasonSurveyParticipantWhere,
+  resolveSeasonYear,
+} from '@/lib/season-context';
 
 export interface MovieSelection {
   movieId: number;
@@ -87,6 +90,7 @@ export default async function Prenom2EarningsPage({
   // Fetch all users with their prenom2 selections
   const users = await prisma.user.findMany({
     where: {
+      ...getSeasonSurveyParticipantWhere(seasonYear),
       email: { not: 'robinzon@skaut.cz' },
       seasonParticipations: { some: { seasonYear } },
     },

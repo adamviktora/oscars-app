@@ -4,7 +4,10 @@ import { auth } from '@/lib/auth';
 import { isAdmin } from '@/lib/constants';
 import { NOMINATION_CASH } from '@/lib/nomination-cash';
 import { NominationStatsClient } from '@/app/vysledky/nomination-stats/client';
-import { resolveSeasonYear } from '@/lib/season-context';
+import {
+  getSeasonSurveyParticipantWhere,
+  resolveSeasonYear,
+} from '@/lib/season-context';
 
 const CATEGORY_ORDER = [
   'best-picture',
@@ -62,6 +65,7 @@ export default async function NominationStatsPage({
 
   const allUsers = await prisma.user.findMany({
     where: {
+      ...getSeasonSurveyParticipantWhere(seasonYear),
       email: { not: 'robinzon@skaut.cz' },
       seasonParticipations: { some: { seasonYear } },
     },

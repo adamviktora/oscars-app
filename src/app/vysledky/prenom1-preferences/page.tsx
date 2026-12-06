@@ -1,6 +1,9 @@
 import prisma from '@/lib/prisma';
 import { Prenom1PreferencesClient } from './client';
-import { resolveSeasonYear } from '@/lib/season-context';
+import {
+  getSeasonSurveyParticipantWhere,
+  resolveSeasonYear,
+} from '@/lib/season-context';
 
 interface MovieStats {
   id: number;
@@ -36,6 +39,7 @@ export default async function Prenom1PreferencesPage({
       ranking: { not: null, lte: 10 },
       movie: { seasonYear },
       user: {
+        ...getSeasonSurveyParticipantWhere(seasonYear),
         seasonParticipations: {
           some: { seasonYear, prenom1FinalSubmitted: true },
         },
@@ -51,6 +55,7 @@ export default async function Prenom1PreferencesPage({
   // Count users who finalized prenom1
   const finalizedUsersCount = await prisma.user.count({
     where: {
+      ...getSeasonSurveyParticipantWhere(seasonYear),
       seasonParticipations: {
         some: { seasonYear, prenom1FinalSubmitted: true },
       },

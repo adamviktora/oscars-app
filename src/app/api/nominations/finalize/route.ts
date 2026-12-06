@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import { getWritableSeasonYear, seasonContextErrorResponse } from '@/lib/season-context';
+import {
+  assertSeasonSurveyParticipation,
+  getWritableSeasonYear,
+  seasonContextErrorResponse,
+} from '@/lib/season-context';
 
 // POST - Finalize nomination rankings submission
 export async function POST(request: NextRequest) {
@@ -19,6 +23,7 @@ export async function POST(request: NextRequest) {
     }
 
     const seasonYear = await getWritableSeasonYear(request);
+    await assertSeasonSurveyParticipation(session.user.id, seasonYear);
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: {

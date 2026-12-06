@@ -1,7 +1,10 @@
 import prisma from '@/lib/prisma';
 import { calculatePrize } from '@/lib/prenom2';
 import { Prenom2StatsClient } from './client';
-import { resolveSeasonYear } from '@/lib/season-context';
+import {
+  getSeasonSurveyParticipantWhere,
+  resolveSeasonYear,
+} from '@/lib/season-context';
 
 // Max prize possible for a category
 function getMaxPrize(shortlistSize: number): number {
@@ -87,6 +90,7 @@ export default async function Prenom2StatsPage({
   // Fetch all users who finalized prenom2
   const users = await prisma.user.findMany({
     where: {
+      ...getSeasonSurveyParticipantWhere(seasonYear),
       seasonParticipations: {
         some: { seasonYear, prenom2FinalSubmitted: true },
       },

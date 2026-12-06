@@ -1,3 +1,4 @@
+import { getSeasonSurveyParticipantWhere } from '@/lib/season-context';
 import prisma from '@/lib/prisma';
 
 interface Prenom1Score {
@@ -70,6 +71,7 @@ export async function fetchPrenom1LeaderboardData(seasonYear: number) {
       ranking: { not: null, lte: 10 },
       movie: { seasonYear },
       user: {
+        ...getSeasonSurveyParticipantWhere(seasonYear),
         seasonParticipations: {
           some: { seasonYear, prenom1FinalSubmitted: true },
         },
@@ -102,6 +104,7 @@ export async function getPrenom1PositionMap(seasonYear: number): Promise<Map<str
 
   const users = await prisma.user.findMany({
     where: {
+      ...getSeasonSurveyParticipantWhere(seasonYear),
       seasonParticipations: {
         some: { seasonYear, prenom1FinalSubmitted: true },
       },

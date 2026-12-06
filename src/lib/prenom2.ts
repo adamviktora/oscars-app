@@ -1,3 +1,4 @@
+import { getSeasonSurveyParticipantWhere } from '@/lib/season-context';
 import prisma from '@/lib/prisma';
 
 // Prize calculation based on correct guesses and shortlist size
@@ -46,6 +47,7 @@ export async function getPrenom2TotalsByUser(seasonYear: number): Promise<Map<st
 
   const users = await prisma.user.findMany({
     where: {
+      ...getSeasonSurveyParticipantWhere(seasonYear),
       email: { not: 'robinzon@skaut.cz' },
       seasonParticipations: {
         some: { seasonYear, nominationFinalSubmitted: true },

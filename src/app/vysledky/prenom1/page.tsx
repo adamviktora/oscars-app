@@ -2,7 +2,10 @@ import { headers } from 'next/headers';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { Prenom1GuessesClient } from './client';
-import { resolveSeasonYear } from '@/lib/season-context';
+import {
+  getSeasonSurveyParticipantWhere,
+  resolveSeasonYear,
+} from '@/lib/season-context';
 
 export default async function Prenom1ResultsPage({
   searchParams,
@@ -29,6 +32,7 @@ export default async function Prenom1ResultsPage({
   // Fetch all users with their ranked selections (ranking 1-10)
   const users = await prisma.user.findMany({
     where: {
+      ...getSeasonSurveyParticipantWhere(seasonYear),
       email: { not: 'robinzon@skaut.cz' },
       seasonParticipations: { some: { seasonYear } },
     },

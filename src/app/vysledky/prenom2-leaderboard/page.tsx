@@ -1,7 +1,10 @@
 import prisma from '@/lib/prisma';
 import { calculatePrize } from '@/lib/prenom2';
 import { Prenom2LeaderboardClient } from './client';
-import { resolveSeasonYear } from '@/lib/season-context';
+import {
+  getSeasonSurveyParticipantWhere,
+  resolveSeasonYear,
+} from '@/lib/season-context';
 
 export interface CategoryResult {
   categoryId: number;
@@ -88,6 +91,7 @@ export default async function Prenom2LeaderboardPage({
   // Get all users who finalized prenom2
   const users = await prisma.user.findMany({
     where: {
+      ...getSeasonSurveyParticipantWhere(seasonYear),
       seasonParticipations: {
         some: { seasonYear, prenom2FinalSubmitted: true },
       },
