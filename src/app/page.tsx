@@ -7,7 +7,7 @@ import {
   REGISTRATION_OPEN,
 } from '@/lib/constants';
 import { getCurrentSeasonYear } from '@/lib/season-context';
-import { Archive } from 'lucide-react';
+import { Archive, Film, ListOrdered } from 'lucide-react';
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { SeasonSurvey } from '@/components/season-survey';
@@ -132,6 +132,27 @@ export default async function Home() {
     <div className="container mx-auto px-4 py-8">
       <div className="text-center">
         <h2 className="text-2xl font-bold mb-4">Vítej, {session.user.name}!</h2>
+        <div className="mx-auto my-10 max-w-2xl rounded-2xl border-2 border-primary/40 bg-primary/10 p-6 shadow-lg sm:p-8">
+          <h3 className="mb-6 text-2xl font-bold sm:text-3xl">
+            Prenominační kolo je tu!
+          </h3>
+          <div className="flex flex-col gap-4 sm:flex-row sm:justify-center">
+            <Link
+              href="/prenomination"
+              className="btn btn-primary btn-lg gap-3"
+            >
+              <Film size={22} aria-hidden="true" />
+              Tipovat filmy
+            </Link>
+            <Link
+              href="/prenomination/ordering"
+              className="btn btn-primary btn-lg btn-outline gap-3"
+            >
+              <ListOrdered size={22} aria-hidden="true" />
+              Seřadit TOP 10 filmů
+            </Link>
+          </div>
+        </div>
         {seasonSurveyUnavailable ? (
           <div
             className="alert alert-warning mx-auto mt-8 max-w-2xl"

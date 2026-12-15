@@ -41,6 +41,22 @@ The season marked `isCurrent` in `oscar_season` is used by normal app routes. Pr
 
 When opening a new season, create its `OscarSeason` row, mark it current, create that season's data with the matching year, and ensure the previous season is no longer current. User accounts remain shared between seasons.
 
+### Seeding prenomination rounds
+
+The Prisma seed runner can seed one round or both rounds for the current season:
+
+```bash
+npm run seed:prenom1
+npm run seed:prenom2
+npm run seed:all
+```
+
+Use `-- --season=<year>` to target an existing season instead of the current one, for example:
+
+```bash
+npm run seed:prenom2 -- --season=2027
+```
+
 ## Application user guide (česky)
 
 1. Otevřete stránku https://oscars-app.vercel.app

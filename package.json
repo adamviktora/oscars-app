@@ -8,6 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "tsx prisma/seed.ts",
+    "seed:prenom1": "tsx prisma/seed.ts prenom1",
+    "seed:prenom2": "tsx prisma/seed.ts prenom2",
+    "seed:all": "tsx prisma/seed.ts all",
     "add-categories": "tsx scripts/add-oscar-categories.ts",
     "upload-nominations": "tsx scripts/upload-nominations.ts",
     "postinstall": "prisma generate"
