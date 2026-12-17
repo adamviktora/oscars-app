@@ -34,7 +34,9 @@ async function main() {
       : 'No current Oscar season is configured');
   }
 
+  await prisma.$executeRaw`SELECT setval(pg_get_serial_sequence('category', 'id'), COALESCE((SELECT MAX(id) FROM category), 0) + 1, false)`;
   await prisma.$executeRaw`SELECT setval(pg_get_serial_sequence('movie', 'id'), COALESCE((SELECT MAX(id) FROM movie), 0) + 1, false)`;
+  await prisma.$executeRaw`SELECT setval(pg_get_serial_sequence('shortlist_nomination', 'id'), COALESCE((SELECT MAX(id) FROM shortlist_nomination), 0) + 1, false)`;
 
   if (round === 'prenom1' || round === 'all') {
     await seedPrenom1(prisma, season.year);

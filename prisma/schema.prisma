@@ -168,6 +168,7 @@ model Movie {
   id                   Int                        @id @default(autoincrement())
   seasonYear           Int?
   name                 String
+  countryId            Int?
   createdAt            DateTime                   @default(now())
   updatedAt            DateTime                   @updatedAt
   prenom1Order         Int?
@@ -176,9 +177,19 @@ model Movie {
   userSelectionsPrenom UserMovieSelectionPrenom[]
   prenom2Selections    UserPrenom2Selection[]
   season               OscarSeason?               @relation(fields: [seasonYear], references: [year], onDelete: Restrict)
+  country              Country?                   @relation(fields: [countryId], references: [id], onDelete: SetNull)
 
   @@index([seasonYear])
+  @@index([countryId])
   @@map("movie")
+}
+
+model Country {
+  id     Int     @id @default(autoincrement())
+  name   String  @unique @db.VarChar(200)
+  movies Movie[]
+
+  @@map("country")
 }
 
 model UserMovieSelectionPrenom {

@@ -9,6 +9,10 @@ import { fetchForSeason } from '@/lib/season-fetch';
 interface Movie {
   id: number;
   name: string;
+  country?: {
+    id: number;
+    name: string;
+  } | null;
 }
 
 interface Category {
@@ -377,6 +381,7 @@ export default function Prenomination2Page() {
                           <MovieCheckbox
                             id={movie.id}
                             name={movie.name}
+                            countryName={category.slug === 'international' ? movie.country?.name : null}
                             selected={isSelected}
                             disabled={finalSubmitted || isDisabled}
                             hasUnsavedChanges={isUnsaved}

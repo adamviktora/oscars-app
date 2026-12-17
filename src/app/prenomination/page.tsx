@@ -622,7 +622,9 @@ export default function PrenominationPage() {
             <button
               type="button"
               className="btn btn-error"
-              disabled={clearing || clearConfirmation !== 'SMAZAT'}
+              disabled={
+                clearing || clearConfirmation.toLowerCase() !== 'smazat'
+              }
               onClick={() => void handleClearAllSelections()}
             >
               {clearing ? (

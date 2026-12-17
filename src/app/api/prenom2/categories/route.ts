@@ -86,7 +86,16 @@ export async function GET(request: NextRequest) {
         shortlistNominations: {
           where: { movie: { seasonYear } },
           include: {
-            movie: true,
+            movie: {
+              include: {
+                country: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
+                },
+              },
+            },
           },
           orderBy: {
             movie: { name: 'asc' },
@@ -109,6 +118,7 @@ export async function GET(request: NextRequest) {
         .map((sn) => ({
           id: sn.movie.id,
           name: sn.movie.name,
+          country: sn.movie.country,
         }))
         // Sort using Czech alphabet order (Č after C, CH after H, Ď after D, etc.)
         .sort((a, b) => czechCompare(a.name, b.name)),

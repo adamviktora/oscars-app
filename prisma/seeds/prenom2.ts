@@ -12,7 +12,7 @@ interface CategoryData {
 export async function seedPrenom2(
   prisma: PrismaClient,
   seasonYear: number,
-  categoriesPath = path.join(__dirname, '..', 'prenom2-categories.json'),
+  categoriesPath = path.join(__dirname, '.', 'prenom2-categories.json'),
 ) {
   const categories: CategoryData[] = JSON.parse(fs.readFileSync(categoriesPath, 'utf-8'));
 

@@ -1,0 +1,257 @@
+[
+  {
+    "name": "Casting",
+    "slug": "casting",
+    "order": 1,
+    "movies": [
+      "Clarissa",
+      "Club Kid",
+      "Černá koule",
+      "Debut",
+      "Divoký kůň Devítka",
+      "Elsinore",
+      "Fjord",
+      "Já, Rocky",
+      "Odyssea",
+      "Život a doba Judy Heumann"
+    ]
+  },
+  {
+    "name": "Kamera",
+    "slug": "camera",
+    "order": 2,
+    "movies": [
+      "Černá koule",
+      "Další (ne)zdary Cliffa Boothe",
+      "Den odhalení",
+      "Digger",
+      "Divoký kůň Devítka",
+      "Domovina",
+      "Duna: Část třetí",
+      "Fjord",
+      "Matka matka matka",
+      "Nevěsta!",
+      "Odyssea",
+      "Papírový tygr",
+      "Primetime",
+      "Rose",
+      "Spasitel",
+      "Uvidíš všechno",
+      "V neznámých vodách",
+      "Vlkodlak",
+      "Wildwood: Tajemství zakázaného lesa",
+      "Znenadání"
+    ]
+  },
+  {
+    "name": "Hudba",
+    "slug": "music",
+    "order": 3,
+    "movies": [
+      "Artificial",
+      "Bouřlivé výšiny",
+      "Černá koule",
+      "Debut",
+      "Den odhalení",
+      "Digger",
+      "Divoký kůň Devítka",
+      "Duna: Část třetí",
+      "Kojot vrací úder",
+      "Matka matka matka",
+      "Oči Ghany",
+      "Odyssea",
+      "Posedlost",
+      "Pozvání",
+      "Proutěný manžel",
+      "Spasitel",
+      "Tenzing",
+      "Toy Story 5: Příběh hraček",
+      "Uvidíš všechno",
+      "Wildwood: Tajemství zakázaného lesa"
+    ]
+  },
+  {
+    "name": "Píseň",
+    "slug": "song",
+    "order": 4,
+    "movies": [
+      "Artificial – \"The Saddest Song\"",
+      "Behemot! – \"Your God Is Sleeping\"",
+      "Bouřlivé výšiny – \"House\"",
+      "Bratři Maserati – \"One Right Here\"",
+      "Černá koule – \"La Nieve\"",
+      "Debut – \"This City May Have Chewed Me Up (But It Hasn’t Spit Me Out)\"",
+      "Ďábel nosí Pradu 2 – \"Runway\"",
+      "Gregg Allman: Hudba mé duše – \"My Cross To Bear\"",
+      "Hunger Games: Úsvit sklizně – \"Draw You Out\"",
+      "Linda Perry: Nech to tu zemřít – \"What Lies With You\"",
+      "Matka matka matka – \"Now I'm Listening\"",
+      "Mississippi 1966 – \"By Any Means\"",
+      "Odyssea – \"When I'm Home\"",
+      "Toy Story 5: Příběh hraček – \"I Knew It, I Knew You\"",
+      "Wildwood: Tajemství zakázaného lesa – \"The Better Part of Bravery\""
+    ]
+  },
+  {
+    "name": "Masky",
+    "slug": "makeup",
+    "order": 5,
+    "movies": [
+      "Další (ne)zdary Cliffa Boothe",
+      "Digger",
+      "Domovina",
+      "Duna: Část třetí",
+      "Ebenezer: Vánoční koleda",
+      "Michael",
+      "Nevěsta!",
+      "Odyssea",
+      "Proutěný manžel",
+      "Vlkodlak"
+    ]
+  },
+  {
+    "name": "Zvuk",
+    "slug": "sound",
+    "order": 6,
+    "movies": [
+      "Behemot!",
+      "Další (ne)zdary Cliffa Boothe",
+      "Den odhalení",
+      "Digger",
+      "Duna: Část třetí",
+      "Ladič",
+      "Michael",
+      "Odyssea",
+      "Spasitel",
+      "Spider-Man: Zbrusu nový den"
+    ]
+  },
+  {
+    "name": "Vizuální efekty",
+    "slug": "visual-effects",
+    "order": 7,
+    "movies": [
+      "Béé team na stopě",
+      "Digger",
+      "Duna: Část třetí",
+      "Godzilla Minus Zero",
+      "Mandalorian a Grogu",
+      "Odyssea",
+      "Spasitel",
+      "Spider-Man: Zbrusu nový den",
+      "V srdci divočiny",
+      "Wildwood: Tajemství zakázaného lesa"
+    ]
+  },
+  {
+    "name": "Nejlepší mezinárodní film",
+    "slug": "international",
+    "order": 8,
+    "movies": [
+      "Ben'Imana",
+      "Černá koule",
+      "Domovina",
+      "Filipiñana",
+      "Fjord",
+      "Minotaur",
+      "Nácvik revoluce",
+      "Neznámá žena",
+      "Pod dozorem",
+      "Případně láska",
+      "Rose",
+      "Tenkrát na Blízkém východě",
+      "Vysněné dobrodružství",
+      "Zbabělec",
+      "Znenadání",
+      "Vše, co z tebe zbylo"
+    ]
+  },
+  {
+    "name": "Nejlepší celovečerní dokument",
+    "slug": "documentary",
+    "order": 9,
+    "movies": [
+      "Americký doktor",
+      "14. dodatek",
+      "Hora",
+      "Jedna z milionu",
+      "Liška a růžová luna",
+      "Musk",
+      "NAZA",
+      "Nácvik revoluce",
+      "Ptáci války",
+      "Remake",
+      "Tenkrát v Harlemu",
+      "Ukradněte tuhle reportáž, prosím!",
+      "Uvidíš všechno",
+      "Zákrut řeky",
+      "Zeptejte se E. Jean"
+    ]
+  },
+  {
+    "name": "Nejlepší krátkometrážní hraný film",
+    "slug": "short-live-action",
+    "order": 10,
+    "movies": [
+      "Agapito",
+      "Agnès",
+      "Budu v pořádku",
+      "Byli jsme tady",
+      "Dopis s drakem",
+      "Etuda",
+      "Kojoti",
+      "Kytarový hrdina",
+      "Pekelný jazz",
+      "Pro soupeře",
+      "Rodinný typ",
+      "Tělesná přítomnost",
+      "Trio",
+      "Zavři oči, Hind",
+      "Zátoka Kiloran"
+    ]
+  },
+  {
+    "name": "Nejlepší krátkometrážní animovaný film",
+    "slug": "short-animated",
+    "order": 11,
+    "movies": [
+      "Bůh se stydí",
+      "Dcery zesnulého plukovníka",
+      "Dědeček",
+      "Gáza",
+      "Holubi",
+      "Chci tě",
+      "Když moře bylo klidné",
+      "Konec",
+      "Nesnesitelná bolest bytí",
+      "Odděleni",
+      "18 měsíců",
+      "Protože je sobota",
+      "Tanec smrti",
+      "Život na papíře",
+      "Život s vizionářkou"
+    ]
+  },
+  {
+    "name": "Nejlepší krátkometrážní dokument",
+    "slug": "short-documentary",
+    "order": 12,
+    "movies": [
+      "Hotline",
+      "Chlapci a včely",
+      "Jsou tady",
+      "Ladiči",
+      "Mezi řečí",
+      "Měsíc v Minnesotě",
+      "Naslouchej",
+      "Největší machr přes projevy",
+      "Osady: Nic tady není vaše",
+      "Osvoboďte Joan Little",
+      "Prázdné pole",
+      "Spojenci v exilu",
+      "Úplně poslední objednávka",
+      "Útočiště svého druhu",
+      "Vykolejení"
+    ]
+  }
+]

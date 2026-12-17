@@ -134,23 +134,35 @@ export default async function Home() {
         <h2 className="text-2xl font-bold mb-4">Vítej, {session.user.name}!</h2>
         <div className="mx-auto my-10 max-w-2xl rounded-2xl border-2 border-primary/40 bg-primary/10 p-6 shadow-lg sm:p-8">
           <h3 className="mb-6 text-2xl font-bold sm:text-3xl">
-            Prenominační kolo je tu!
+            Prenominační kola jsou tu!
           </h3>
-          <div className="flex flex-col gap-4 sm:flex-row sm:justify-center">
-            <Link
-              href="/prenomination"
-              className="btn btn-primary btn-lg gap-3"
-            >
-              <Film size={22} aria-hidden="true" />
-              Tipovat filmy
-            </Link>
-            <Link
-              href="/prenomination/ordering"
-              className="btn btn-primary btn-lg btn-outline gap-3"
-            >
-              <ListOrdered size={22} aria-hidden="true" />
-              Seřadit TOP 10 filmů
-            </Link>
+          <div className="flex flex-col gap-6">
+            <div>
+              <h4 className="mb-3 font-semibold">Prenominační kolo</h4>
+              <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
+                <Link
+                  href="/prenomination"
+                  className="btn btn-primary btn-lg gap-3"
+                >
+                  <Film size={22} aria-hidden="true" />
+                  Tipovat filmy
+                </Link>
+                <Link
+                  href="/prenomination/ordering"
+                  className="btn btn-primary btn-lg btn-outline gap-3"
+                >
+                  <ListOrdered size={22} aria-hidden="true" />
+                  Seřadit TOP 10 filmů
+                </Link>
+              </div>
+            </div>
+            <div>
+              <h4 className="mb-3 font-semibold">Prenominační kolo 2.0</h4>
+              <Link href="/prenomination2" className="btn btn-secondary gap-2">
+                <Film size={18} aria-hidden="true" />
+                Tipovat filmy v kole 2.0
+              </Link>
+            </div>
           </div>
         </div>
         {seasonSurveyUnavailable ? (
