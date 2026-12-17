@@ -23,19 +23,22 @@ interface MovieProps {
   ranking: number | null;
   disabled?: boolean;
   hasUnsavedChanges?: boolean;
-  onRatingChange: (movieId: number, rating: Rating | null, ranking: number | null) => void;
+  onRatingChange: (
+    movieId: number,
+    rating: Rating | null,
+    ranking: number | null
+  ) => void;
 }
 
-export default function Movie({ 
-  id, 
-  name, 
-  rating, 
-  ranking, 
+export default function Movie({
+  id,
+  name,
+  rating,
+  ranking,
   disabled = false,
   hasUnsavedChanges,
-  onRatingChange 
+  onRatingChange,
 }: MovieProps) {
-
   const handleRatingClick = (newRating: Rating) => {
     if (disabled) return;
     // If clicking on the same rating, unselect it
@@ -55,9 +58,11 @@ export default function Movie({
   };
 
   return (
-    <div className={`border p-4 rounded-lg relative transition-all ${
-      hasUnsavedChanges ? 'border-warning bg-warning/5' : ''
-    } ${disabled ? 'opacity-60 cursor-not-allowed' : ''}`}>
+    <div
+      className={`border p-4 rounded-lg relative transition-all ${
+        hasUnsavedChanges ? 'border-warning bg-warning/5' : ''
+      } ${disabled ? 'opacity-60 cursor-not-allowed' : ''}`}
+    >
       {hasUnsavedChanges && (
         <div className="absolute top-2 right-2">
           <span className="badge badge-warning badge-xs">neuloženo</span>
@@ -65,8 +70,12 @@ export default function Movie({
       )}
       <h2 className="text-xl font-semibold mb-3">{name}</h2>
       <div className="flex gap-4 items-center">
-        <div 
+        <button
+          type="button"
           onClick={() => handleRatingClick(Rating.YES)}
+          disabled={disabled}
+          aria-pressed={rating === Rating.YES}
+          aria-label={`Ano: ${name}`}
           className={`flex items-center gap-2 transition-opacity ${
             disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:opacity-80'
           }`}
@@ -77,11 +86,16 @@ export default function Movie({
             className="radio radio-success"
             checked={rating === Rating.YES}
             readOnly
+            tabIndex={-1}
           />
           <Check className="w-6 h-6 text-green-500" strokeWidth={3} />
-        </div>
-        <div 
+        </button>
+        <button
+          type="button"
           onClick={() => handleRatingClick(Rating.MAYBE)}
+          disabled={disabled}
+          aria-pressed={rating === Rating.MAYBE}
+          aria-label={`Možná: ${name}`}
           className={`flex items-center gap-2 transition-opacity ${
             disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:opacity-80'
           }`}
@@ -92,11 +106,16 @@ export default function Movie({
             className="radio radio-warning"
             checked={rating === Rating.MAYBE}
             readOnly
+            tabIndex={-1}
           />
           <HelpCircle className="w-6 h-6 text-yellow-500" strokeWidth={2.5} />
-        </div>
-        <div 
+        </button>
+        <button
+          type="button"
           onClick={() => handleRatingClick(Rating.NO)}
+          disabled={disabled}
+          aria-pressed={rating === Rating.NO}
+          aria-label={`Ne: ${name}`}
           className={`flex items-center gap-2 transition-opacity ${
             disabled ? 'cursor-not-allowed' : 'cursor-pointer hover:opacity-80'
           }`}
@@ -107,9 +126,10 @@ export default function Movie({
             className="radio radio-error"
             checked={rating === Rating.NO}
             readOnly
+            tabIndex={-1}
           />
           <X className="w-6 h-6 text-red-500" strokeWidth={3} />
-        </div>
+        </button>
       </div>
       {rating === Rating.YES && (
         <div className="mt-4">
@@ -127,8 +147,8 @@ export default function Movie({
                   ranking === num
                     ? 'bg-green-500 text-white scale-110'
                     : disabled
-                      ? 'bg-gray-200 text-gray-500'
-                      : 'bg-gray-200 hover:bg-gray-300 text-gray-700'
+                    ? 'bg-gray-200 text-gray-500'
+                    : 'bg-gray-200 hover:bg-gray-300 text-gray-700'
                 }`}
               >
                 {num}

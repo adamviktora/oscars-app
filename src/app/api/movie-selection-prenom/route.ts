@@ -161,10 +161,13 @@ export async function DELETE(request: NextRequest) {
     const movieId = searchParams.get('movieId');
 
     if (!movieId) {
-      return NextResponse.json(
-        { error: 'Missing movieId' },
-        { status: 400 }
-      );
+      await prisma.userMovieSelectionPrenom.deleteMany({
+        where: {
+          userId: session.user.id,
+          movie: { seasonYear },
+        },
+      });
+      return NextResponse.json({ success: true, deletedAll: true });
     }
 
     await prisma.userMovieSelectionPrenom.deleteMany({

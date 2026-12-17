@@ -3,7 +3,14 @@
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ListOrdered, AlertTriangle, Send, Save, Loader2 } from 'lucide-react';
+import {
+  ListOrdered,
+  AlertTriangle,
+  Send,
+  Save,
+  Loader2,
+  Trash2,
+} from 'lucide-react';
 import Movie, { MovieData, Rating } from '@/components/prenomination/movie';
 import { ORDERING_PAGE_LABEL } from '@/lib/constants';
 import { fetchForSeason } from '@/lib/season-fetch';
@@ -23,13 +30,17 @@ interface SelectionState {
 export default function PrenominationPage() {
   const router = useRouter();
   const [movies, setMovies] = useState<MovieData[]>([]);
-  
+
   // Server state (what's saved in DB)
-  const [savedSelections, setSavedSelections] = useState<Map<number, SelectionState>>(new Map());
-  
+  const [savedSelections, setSavedSelections] = useState<
+    Map<number, SelectionState>
+  >(new Map());
+
   // Local state (current UI state)
-  const [localSelections, setLocalSelections] = useState<Map<number, SelectionState>>(new Map());
-  
+  const [localSelections, setLocalSelections] = useState<
+    Map<number, SelectionState>
+  >(new Map());
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [navigatingToOrdering, setNavigatingToOrdering] = useState(false);
@@ -42,27 +53,34 @@ export default function PrenominationPage() {
     }
     return false;
   });
+  const [clearing, setClearing] = useState(false);
+  const [clearConfirmation, setClearConfirmation] = useState('');
   const modalRef = useRef<HTMLDialogElement>(null);
+  const clearModalRef = useRef<HTMLDialogElement>(null);
 
   // Calculate which movies have unsaved changes
   const unsavedMovieIds = useMemo(() => {
     const unsaved = new Set<number>();
-    
+
     // Check for changes in local selections
     localSelections.forEach((local, movieId) => {
       const saved = savedSelections.get(movieId);
-      if (!saved || saved.rating !== local.rating || saved.ranking !== local.ranking) {
+      if (
+        !saved ||
+        saved.rating !== local.rating ||
+        saved.ranking !== local.ranking
+      ) {
         unsaved.add(movieId);
       }
     });
-    
+
     // Check for deletions (was saved, now removed from local)
     savedSelections.forEach((_, movieId) => {
       if (!localSelections.has(movieId)) {
         unsaved.add(movieId);
       }
     });
-    
+
     return unsaved;
   }, [localSelections, savedSelections]);
 
@@ -81,13 +99,15 @@ export default function PrenominationPage() {
         if (!moviesRes.ok) throw new Error('Nepodařilo se načíst filmy');
         const moviesData = await moviesRes.json();
         setMovies(moviesData);
-        
+
         // Try to load selections
         try {
-          const selectionsRes = await fetchForSeason('/api/movie-selection-prenom');
+          const selectionsRes = await fetchForSeason(
+            '/api/movie-selection-prenom'
+          );
           if (selectionsRes.ok) {
             const selectionsData: MovieSelection[] = await selectionsRes.json();
-            
+
             const selectionsMap = new Map<number, SelectionState>();
             selectionsData.forEach((sel) => {
               selectionsMap.set(sel.movieId, {
@@ -112,72 +132,94 @@ export default function PrenominationPage() {
         } catch {
           console.log('Nepodařilo se načíst stav finálního odevzdání');
         }
-        
+
         setLoading(false);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Nepodařilo se načíst data');
+        setError(
+          err instanceof Error ? err.message : 'Nepodařilo se načíst data'
+        );
         setLoading(false);
       }
     };
-    
+
     loadData();
   }, []);
 
-  const handleRatingChange = useCallback((movieId: number, rating: Rating | null, ranking: number | null) => {
-    if (finalSubmitted) return;
-    setLocalSelections(prev => {
-      const next = new Map(prev);
-      if (rating === null) {
-        next.delete(movieId);
-      } else {
-        next.set(movieId, { rating, ranking });
-      }
-      return next;
-    });
-  }, [finalSubmitted]);
+  const handleRatingChange = useCallback(
+    (movieId: number, rating: Rating | null, ranking: number | null) => {
+      if (finalSubmitted) return;
+      setLocalSelections((prev) => {
+        const next = new Map(prev);
+        if (rating === null) {
+          next.delete(movieId);
+        } else {
+          next.set(movieId, { rating, ranking });
+        }
+        return next;
+      });
+    },
+    [finalSubmitted]
+  );
 
   // Save all changes to server
   const handleSave = async (): Promise<boolean> => {
     if (finalSubmitted) return false;
     if (!hasUnsavedChanges) return true;
-    
+
     setSaving(true);
     try {
       // Find all changes
-      const toSave: { movieId: number; rating: Rating; ranking: number | null }[] = [];
+      const toSave: {
+        movieId: number;
+        rating: Rating;
+        ranking: number | null;
+      }[] = [];
       const toDelete: number[] = [];
-      
+
       // New or updated selections
       localSelections.forEach((local, movieId) => {
         const saved = savedSelections.get(movieId);
-        if (!saved || saved.rating !== local.rating || saved.ranking !== local.ranking) {
-          toSave.push({ movieId, rating: local.rating, ranking: local.ranking });
+        if (
+          !saved ||
+          saved.rating !== local.rating ||
+          saved.ranking !== local.ranking
+        ) {
+          toSave.push({
+            movieId,
+            rating: local.rating,
+            ranking: local.ranking,
+          });
         }
       });
-      
+
       // Deleted selections
       savedSelections.forEach((_, movieId) => {
         if (!localSelections.has(movieId)) {
           toDelete.push(movieId);
         }
       });
-      
+
       // Batch save - send all at once
-      const response = await fetchForSeason('/api/movie-selection-prenom/batch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ toSave, toDelete }),
-      });
-      
+      const response = await fetchForSeason(
+        '/api/movie-selection-prenom/batch',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ toSave, toDelete }),
+        }
+      );
+
       if (!response.ok) {
         throw new Error('Nepodařilo se uložit změny');
       }
-      
+
       // Update saved state to match local state
       setSavedSelections(new Map(localSelections));
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Nepodařilo se uložit změny');
+      setError(
+        err instanceof Error ? err.message : 'Nepodařilo se uložit změny'
+      );
       return false;
     } finally {
       setSaving(false);
@@ -187,11 +229,11 @@ export default function PrenominationPage() {
   // Save and navigate to ordering page
   const handleGoToOrdering = async () => {
     setNavigatingToOrdering(true);
-    
+
     if (hasUnsavedChanges) {
       await handleSave();
     }
-    
+
     router.push('/prenomination/ordering');
   };
 
@@ -222,25 +264,62 @@ export default function PrenominationPage() {
       setFinalSubmitted(true);
       modalRef.current?.close();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Nepodařilo se odeslat finální tipy');
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Nepodařilo se odeslat finální tipy'
+      );
     } finally {
       setFinalizing(false);
     }
   };
 
+  const handleClearAllSelections = async () => {
+    if (finalSubmitted || clearConfirmation.toLowerCase() !== 'smazat') return;
+
+    setClearing(true);
+    setError(null);
+
+    try {
+      const response = await fetchForSeason('/api/movie-selection-prenom', {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || 'Nepodařilo se smazat tipy');
+      }
+
+      setSavedSelections(new Map());
+      setLocalSelections(new Map());
+      setClearConfirmation('');
+      clearModalRef.current?.close();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Nepodařilo se smazat tipy'
+      );
+    } finally {
+      setClearing(false);
+    }
+  };
+
   // Sort movies by prenom1Order
   const sortedMovies = useMemo(() => {
-    return [...movies].sort((a, b) => (a.prenom1Order ?? 0) - (b.prenom1Order ?? 0));
+    return [...movies].sort(
+      (a, b) => (a.prenom1Order ?? 0) - (b.prenom1Order ?? 0)
+    );
   }, [movies]);
 
   const filteredMovies = useMemo(() => {
     if (!hideRejected) return sortedMovies;
-    return sortedMovies.filter(movie => localSelections.get(movie.id)?.rating !== Rating.NO);
+    return sortedMovies.filter(
+      (movie) => localSelections.get(movie.id)?.rating !== Rating.NO
+    );
   }, [sortedMovies, localSelections, hideRejected]);
 
   const rejectedCount = useMemo(() => {
     let count = 0;
-    localSelections.forEach(sel => {
+    localSelections.forEach((sel) => {
       if (sel.rating === Rating.NO) count++;
     });
     return count;
@@ -248,7 +327,7 @@ export default function PrenominationPage() {
 
   const selectedCount = useMemo(() => {
     let count = 0;
-    localSelections.forEach(sel => {
+    localSelections.forEach((sel) => {
       if (sel.rating === Rating.YES) count++;
     });
     return count;
@@ -262,16 +341,16 @@ export default function PrenominationPage() {
         yesMovieRankings.push(sel.ranking);
       }
     });
-    
+
     const seen = new Set<number>();
     const duplicates = new Set<number>();
-    yesMovieRankings.forEach(rank => {
+    yesMovieRankings.forEach((rank) => {
       if (seen.has(rank)) {
         duplicates.add(rank);
       }
       seen.add(rank);
     });
-    
+
     return Array.from(duplicates).sort((a, b) => a - b);
   }, [localSelections]);
 
@@ -283,7 +362,7 @@ export default function PrenominationPage() {
         e.returnValue = '';
       }
     };
-    
+
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [hasUnsavedChanges]);
@@ -292,8 +371,22 @@ export default function PrenominationPage() {
     <div className="max-w-4xl mx-auto p-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
         <h1 className="text-2xl font-bold">Prenominační kolo</h1>
-        
+
         <div className="flex items-center gap-4 flex-wrap">
+          {!finalSubmitted && localSelections.size > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setClearConfirmation('');
+                clearModalRef.current?.showModal();
+              }}
+              className="btn btn-error btn-outline btn-sm gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              Smazat všechny tipy
+            </button>
+          )}
+
           {/* Button to ordering page (saves first) */}
           {selectedCount > 0 && (
             <button
@@ -336,7 +429,7 @@ export default function PrenominationPage() {
       {error && (
         <div className="alert alert-error mb-6">
           <span>Chyba: {error}</span>
-          <button 
+          <button
             className="btn btn-sm"
             onClick={() => {
               setError(null);
@@ -364,8 +457,9 @@ export default function PrenominationPage() {
           <div>
             <p className="font-medium">Duplicitní pořadí!</p>
             <p className="text-sm">
-              Máte více filmů na pozici: {duplicateRankings.join(', ')}. 
-              Klikněte na &quot;{ORDERING_PAGE_LABEL}&quot; nebo pořadí opravte v prenominačním listu.
+              Máte více filmů na pozici: {duplicateRankings.join(', ')}.
+              Klikněte na &quot;{ORDERING_PAGE_LABEL}&quot; nebo pořadí opravte
+              v prenominačním listu.
             </p>
           </div>
         </div>
@@ -376,7 +470,7 @@ export default function PrenominationPage() {
         <div className="alert border-2 border-warning bg-transparent mb-6">
           <Save className="w-5 h-5 text-warning" />
           <span>Máte {unsavedMovieIds.size} neuložených změn</span>
-          <button 
+          <button
             className="btn btn-success btn-sm gap-2"
             onClick={handleSave}
             disabled={saving}
@@ -401,9 +495,9 @@ export default function PrenominationPage() {
           {filteredMovies.map((movie) => {
             const selection = localSelections.get(movie.id);
             return (
-              <Movie 
-                key={movie.id} 
-                id={movie.id} 
+              <Movie
+                key={movie.id}
+                id={movie.id}
                 name={movie.name}
                 rating={selection?.rating || null}
                 ranking={selection?.ranking || null}
@@ -486,6 +580,63 @@ export default function PrenominationPage() {
             <form method="dialog">
               <button className="btn">Zrušit</button>
             </form>
+          </div>
+        </div>
+        <form method="dialog" className="modal-backdrop">
+          <button>zavřít</button>
+        </form>
+      </dialog>
+
+      <dialog ref={clearModalRef} className="modal">
+        <div className="modal-box">
+          <h3 className="font-bold text-lg flex items-center gap-2 text-error">
+            <Trash2 className="w-5 h-5" />
+            Smazat všechny tipy
+          </h3>
+          <p className="py-4">
+            Tímto smažete všechna vaše hodnocení a pořadí v prenominačním kole.
+            Tento krok nelze vrátit zpět.
+          </p>
+          <label className="form-control">
+            <span className="label-text mb-2">
+              Pro potvrzení napište <strong>SMAZAT</strong>
+            </span>
+            <input
+              type="text"
+              value={clearConfirmation}
+              onChange={(event) => setClearConfirmation(event.target.value)}
+              className="input input-bordered w-full"
+              autoComplete="off"
+              disabled={clearing}
+            />
+          </label>
+          <div className="modal-action">
+            <button
+              type="button"
+              className="btn"
+              disabled={clearing}
+              onClick={() => clearModalRef.current?.close()}
+            >
+              Zrušit
+            </button>
+            <button
+              type="button"
+              className="btn btn-error"
+              disabled={clearing || clearConfirmation !== 'SMAZAT'}
+              onClick={() => void handleClearAllSelections()}
+            >
+              {clearing ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Mažu...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4" />
+                  Smazat tipy
+                </>
+              )}
+            </button>
           </div>
         </div>
         <form method="dialog" className="modal-backdrop">
